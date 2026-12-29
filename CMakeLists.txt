@@ -14,7 +14,16 @@ FetchContent_Declare(SDL2
     SYSTEM EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(SDL2)
 
-add_executable(snowflake WIN32 examples/Snowflake.cpp src/Fractal.cpp src/Turtle.cpp src/Window.cpp)
-target_include_directories(snowflake PRIVATE src)
-target_link_libraries(snowflake PRIVATE SDL2::SDL2main SDL2::SDL2-static)
-target_compile_options(snowflake PRIVATE $<IF:$<BOOL:${MSVC}>,/W4,-Wall;-Wextra;-Wpedantic>)
+if(MSVC)
+    add_compile_options(/W4)
+else()
+    add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+add_library(turtle src/Fractal.cpp src/Turtle.cpp src/Window.cpp)
+target_compile_features(turtle PUBLIC cxx_std_20)
+target_include_directories(turtle PUBLIC src)
+target_link_libraries(turtle PRIVATE SDL2::SDL2-static)
+
+add_executable(snowflake examples/Snowflake.cpp)
+target_link_libraries(snowflake PRIVATE turtle)

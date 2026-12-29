@@ -1,9 +1,8 @@
 #include "Fractal.hpp"
 
-void fractal(Turtle &turtle, double length, std::initializer_list<double> turns, int level)
+void fractal(Turtle& turtle, double length, std::initializer_list<double> turns, int level)
 {
-	if (level <= 0)
-		return turtle.forward(length);
+	if (level <= 0) return turtle.forward(length);
 
 	Turtle ruler; // walks the shape in steps of 1 to find where it ends
 	for (double turn : turns)

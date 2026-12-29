@@ -1,98 +1,46 @@
-#include <SDL.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include "Window.hpp"
+#define SDL_MAIN_HANDLED // the program keeps its own main
+#include <SDL.h>
 
-SDL_bool Init(void);
-void Quit(void);
-// Function called in the Init Function :
-void TurtleGraphicsInit(void);
-
-SDL_Window *Window = nullptr;
-SDL_Renderer *Renderer = nullptr;
-
-const int WINDOW_WIDTH = 1280;
-const int WINDOW_HEIGHT = 720;
-
-Turtle turtle;
-
-int main(int argc, char *argv[])
+static void paint(SDL_Renderer* renderer, const Turtle& turtle)
 {
-	atexit(Quit);
-	if (Init() == SDL_FALSE)
-		exit(EXIT_FAILURE);
-	SDL_bool KeepWorking = SDL_TRUE;
-	SDL_Event event;
-	while (KeepWorking)
-	{
-		while (SDL_PollEvent(&event))
-		{
-			switch (event.type)
-			{
-			case SDL_QUIT:
-				exit(EXIT_SUCCESS);
-				break;
-			}
-		}
-	}
-	exit(EXIT_SUCCESS);
-}
+	int width, height;
+	SDL_GetRendererOutputSize(renderer, &width, &height);
+	SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+	SDL_RenderClear(renderer);
 
-SDL_bool Init(void)
-{
-	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) < 0)
-	{
-		fprintf(stderr, "ERROR : INIT FAILED - %s", SDL_GetError());
-		return SDL_FALSE;
-	}
-	if ((Window = SDL_CreateWindow("Turtle Graphics", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-								   WINDOW_WIDTH, WINDOW_HEIGHT, 0)) == nullptr)
-	{
-		fprintf(stderr, "ERROR : WINDOW CREATION FAILED - %s", SDL_GetError());
-		return SDL_FALSE;
-	}
-	if ((Renderer = SDL_CreateRenderer(Window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC)) == nullptr)
-	{
-		fprintf(stderr, "ERROR : RENDERER CREATION FAILED - %s", SDL_GetError());
-		return SDL_FALSE;
-	}
-	TurtleGraphicsInit();
-	return SDL_TRUE;
-}
-void Quit(void)
-{
-	if (Renderer)
-		SDL_DestroyRenderer(Renderer);
-	if (Window)
-		SDL_DestroyWindow(Window);
-
-	SDL_Quit();
-}
-
-static void paint()
-{
-	const Point center(WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0);
-	for (const Line &line : turtle.lines)
+	for (const Line& line : turtle.lines)
 	{
 		const Point side = Point(0, line.width / 2) * (line.to - line.from) / std::abs(line.to - line.from);
 		const auto corner = [&](Point point)
 		{
-			point = center + std::conj(point); // on the screen y points down
-			return SDL_Vertex{{float(point.real()), float(point.imag())}, {line.color.r, line.color.g, line.color.b, 255}, {}};
+			const SDL_FPoint pixel{float(width / 2.0 + point.real()), float(height / 2.0 - point.imag())};
+			return SDL_Vertex{pixel, {line.color.r, line.color.g, line.color.b, 255}, {}};
 		};
-		const SDL_Vertex corners[] = {corner(line.from + side), corner(line.from - side), corner(line.to + side), corner(line.to - side)};
+		const SDL_Vertex corners[] = {corner(line.from + side), corner(line.from - side), corner(line.to + side),
+		                              corner(line.to - side)};
 		const int triangles[] = {0, 1, 2, 1, 2, 3};
-		SDL_RenderGeometry(Renderer, nullptr, corners, 4, triangles, 6);
+		SDL_RenderGeometry(renderer, nullptr, corners, 4, triangles, 6);
 	}
+	SDL_RenderPresent(renderer);
 }
 
-void TurtleGraphicsInit()
+int show(const Turtle& turtle, const char* title)
 {
-	// Background WHITE
-	SDL_SetRenderDrawColor(Renderer, 255, 255, 255, 255);
-	SDL_RenderClear(Renderer);
-	TurtleDoMagic(turtle);
-	paint();
-	// SHOW TO WINDOW
-	SDL_RenderPresent(Renderer);
-};
+	SDL_Window* window = nullptr;
+	SDL_Renderer* renderer = nullptr;
+	SDL_SetMainReady();
+	const bool failed = SDL_Init(SDL_INIT_VIDEO) < 0 ||
+	                    SDL_CreateWindowAndRenderer(1280, 720, SDL_WINDOW_RESIZABLE, &window, &renderer) < 0;
+	if (failed) SDL_Log("%s", SDL_GetError());
+
+	SDL_SetWindowTitle(window, title);
+	SDL_Event event;
+	while (!failed && SDL_WaitEvent(&event) && event.type != SDL_QUIT)
+		if (event.type == SDL_WINDOWEVENT) paint(renderer, turtle);
+
+	SDL_DestroyRenderer(renderer);
+	SDL_DestroyWindow(window);
+	SDL_Quit();
+	return failed;
+}
