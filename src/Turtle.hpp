@@ -1,44 +1,34 @@
 #pragma once
-#include "Global.hpp"
+#include <complex>
+#include <cstdint>
+#include <vector>
 
-class GTurtle
+using Point = std::complex<double>; // real() is x, imag() is y; (0, 0) is the center and y points up
+
+struct Color
 {
-public:
-	GTurtle();
-	GTurtle(float x, float y);
-	GTurtle(float x, float y, float length, float angle);
-	GTurtle(float x, float y,SDL_Color color);
-	GTurtle(float x, float y, float length, float angle, SDL_Color color);
-	GTurtle(float x, float y, unsigned thickness, SDL_Color color);
-	GTurtle(float x, float y, float length, float angle, unsigned thickness, SDL_Color color);
-	GTurtle(float x, float y, unsigned thickness);
+	std::uint8_t r = 0, g = 0, b = 0;
+};
 
-	void setPos(float, float);
-	void setAngle(float);
-	void setLength(float);
+struct Line
+{
+	Point from, to;
+	double width;
+	Color color;
+};
 
-	void RotateRight(float angle);
-	void RotateLeft(float angle);
+struct Turtle
+{
+	Point position{};
+	double heading = 0; // degrees, counter-clockwise from east
+	double width = 1;
+	Color color{};
+	bool penDown = true;
+	std::vector<Line> lines{};
 
-	void DrawModeOn();
-	void DrawModeOff();
-	void SetDrawColor(SDL_Color);
-	void SetDrawThickness(unsigned);
-
-	void AddRed(Sint16);
-	void AddGreen(Sint16);
-	void AddBlue(Sint16);
-
-	void LookAt(float x, float y);
-	float GetLength(void);
-	float GetPosX(void);
-	float GetPosY(void);
-	void Step();
-
-private:
-	float xPos, yPos;
-	float angle, length;
-	SDL_bool DrawMode;
-	SDL_Color Color;
-	unsigned Thickness;
+	void left(double degrees) { heading += degrees; }
+	void right(double degrees) { heading -= degrees; }
+	void lookAt(Point target);
+	void goTo(Point target);
+	void forward(double distance);
 };

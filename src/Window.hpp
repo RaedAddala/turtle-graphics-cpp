@@ -1,5 +1,4 @@
 #pragma once
 #include "Turtle.hpp"
 
-
-void TurtleDoMagic(void);
+void TurtleDoMagic(Turtle &turtle);
