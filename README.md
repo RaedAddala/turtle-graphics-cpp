@@ -70,16 +70,18 @@ To add a drawing, put it in `examples/` and add two lines to `CMakeLists.txt`:
 
 ```cmake
 add_executable(square examples/Square.cpp)
-target_link_libraries(square PRIVATE turtle)
+target_link_libraries(square PRIVATE fractal player)
 ```
 
 ## Code
 
-| File | Work |
-| --- | --- |
-| `src/Turtle` | Moves the turtle and stores its lines; it does not use SDL |
-| `src/Fractal` | Draws fractals with a turtle |
-| `src/Window` | Opens the window and paints the lines; the only file that uses SDL |
+Each folder in `src/` is a library that sees only the ones it uses.
+
+| Library | Work | Uses |
+| --- | --- | --- |
+| `turtle` | Moves the turtle and stores its lines | |
+| `fractal` | Draws fractals with a turtle | `turtle` |
+| `player` | Opens the window and paints the lines | `turtle`, SDL2 |
 
 For a debug build that stops on memory errors and reports undefined behaviour, use the `sanitize` preset (GCC or Clang).
 

@@ -20,10 +20,16 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-add_library(turtle src/Fractal.cpp src/Turtle.cpp src/Window.cpp)
-target_compile_features(turtle PUBLIC cxx_std_20)
-target_include_directories(turtle PUBLIC src)
-target_link_libraries(turtle PRIVATE SDL2::SDL2-static)
+add_library(turtle src/turtle/Turtle.cpp)
+target_include_directories(turtle PUBLIC src/turtle)
+
+add_library(fractal src/fractal/Fractal.cpp)
+target_include_directories(fractal PUBLIC src/fractal)
+target_link_libraries(fractal PUBLIC turtle)
+
+add_library(player src/player/Window.cpp)
+target_include_directories(player PUBLIC src/player)
+target_link_libraries(player PUBLIC turtle PRIVATE SDL2::SDL2-static)
 
 add_executable(snowflake examples/Snowflake.cpp)
-target_link_libraries(snowflake PRIVATE turtle)
+target_link_libraries(snowflake PRIVATE fractal player)
