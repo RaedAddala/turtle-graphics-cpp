@@ -1,5 +1,5 @@
 #include "Fractal.hpp"
-#include "Window.hpp"
+#include "Player.hpp"
 
 int main()
 {
@@ -9,5 +9,5 @@ int main()
 		fractal(turtle, 500, {0, 60, -120, 60}, 4);
 		turtle.right(120);
 	}
-	return show(turtle, "Koch snowflake");
+	return play(turtle, "Koch snowflake", 5);
 }

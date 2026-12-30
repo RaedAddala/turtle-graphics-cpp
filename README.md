@@ -11,17 +11,17 @@ A small turtle graphics library in C++20 and [SDL2](https://www.libsdl.org/), mo
 
 ```cpp
 #include "Fractal.hpp"
-#include "Window.hpp"
+#include "Player.hpp"
 
 int main()
 {
- Turtle turtle{.position = {-250, 145}, .width = 2};
- for (int side = 0; side < 3; ++side)
- {
-  fractal(turtle, 500, {0, 60, -120, 60}, 4);
-  turtle.right(120);
- }
- return show(turtle, "Koch snowflake");
+    Turtle turtle{.position = {-250, 145}, .width = 2};
+    for (int side = 0; side < 3; ++side)
+    {
+        fractal(turtle, 500, {0, 60, -120, 60}, 4);
+        turtle.right(120);
+    }
+    return play(turtle, "Koch snowflake", 5);
 }
 ```
 
@@ -61,7 +61,8 @@ Visual C++ and MinGW-w64; macOS is untested.
 | `position`, `heading` | Where it is and where it looks; setting them draws nothing |
 | `width`, `color`, `penDown` | How it draws the next lines; `penDown = false` moves without drawing |
 
-`show(turtle, title)` opens the window and waits until you close it.
+`show(turtle, title)`, from `Window.hpp`, opens the window with the whole drawing. `play(turtle, title, seconds)`, from
+`Player.hpp`, draws it line by line over that time, and any key plays it again. Esc closes the window.
 
 `fractal(turtle, length, turns, level)` draws a line made of equal pieces, one after each turn. Each level replaces
 every piece with the whole shape again. Try `{45, -90}` with level 12 for the Lévy C curve.
@@ -81,7 +82,7 @@ Each folder in `src/` is a library that sees only the ones it uses.
 | --- | --- | --- |
 | `turtle` | Moves the turtle and stores its lines | |
 | `fractal` | Draws fractals with a turtle | `turtle` |
-| `player` | Opens the window and paints the lines | `turtle`, SDL2 |
+| `player` | Opens the window, paints the lines and animates them | `turtle`, SDL2 |
 
 For a debug build that stops on memory errors and reports undefined behaviour, use the `sanitize` preset (GCC or Clang).
 
