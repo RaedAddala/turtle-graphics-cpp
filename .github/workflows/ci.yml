@@ -25,7 +25,7 @@ jobs:
       CC: clang
       CXX: clang++
       CXXFLAGS: -Werror
-      SDL_VIDEODRIVER: dummy
+      SDL_VIDEO_DRIVER: dummy
     steps:
       - uses: actions/checkout@v7
 
@@ -35,7 +35,7 @@ jobs:
       - name: Build
         run: |
           for preset in default sanitize; do
-            cmake --preset $preset -DSDL_X11=OFF
+            cmake --preset $preset -DSDL_UNIX_CONSOLE_BUILD=ON
             cmake --build --preset $preset
           done
 
@@ -100,7 +100,7 @@ jobs:
           echo 'deb http://deb.debian.org/debian bookworm-backports main' > /etc/apt/sources.list.d/backports.list
           dpkg --add-architecture $ARCH
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates make xvfb xauth g++-${TARGET//_/-} \
+          apt-get install -y --no-install-recommends ca-certificates git make xvfb xauth g++-${TARGET//_/-} \
             lib{x11,xext,xcursor,xi,xrandr,xfixes,xss,gl1-mesa}-dev:$ARCH
           apt-get install -y --no-install-recommends -t bookworm-backports cmake
 

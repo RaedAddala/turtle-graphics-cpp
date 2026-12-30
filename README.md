@@ -3,9 +3,9 @@
 [![CI](https://github.com/RaedAddala/turtle-graphics-cpp/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/RaedAddala/turtle-graphics-cpp/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)
-![SDL2](https://img.shields.io/badge/SDL-2-blue)
+![SDL3](https://img.shields.io/badge/SDL-3-blue)
 
-A small turtle graphics library in C++20 and [SDL2](https://www.libsdl.org/), modelled on
+A small turtle graphics library in C++20 and [SDL3](https://www.libsdl.org/), modelled on
 [Python's turtle](https://docs.python.org/3/library/turtle.html). You move a turtle, and it draws a line behind it.
 
 ![A Koch snowflake drawn by the turtle](docs/snowflake.png)
@@ -28,13 +28,14 @@ int main()
 
 ## Build
 
-You need [CMake](https://cmake.org/download/) 3.28 or newer, [Ninja](https://ninja-build.org/) and a C++20 compiler.
-CMake downloads SDL2 and links it statically, so there is nothing else to install on Windows.
+You need [CMake](https://cmake.org/download/) 3.28 or newer, [Ninja](https://ninja-build.org/),
+[Git](https://git-scm.com/) and a C++20 compiler. CMake downloads SDL3 and links it statically, so there is nothing else
+to install on Windows.
 
 On Ubuntu 24.04 or Debian 13:
 
 ```sh
-sudo apt install build-essential cmake ninja-build libx11-dev libxext-dev libxcursor-dev libxi-dev \
+sudo apt install build-essential cmake git ninja-build libx11-dev libxext-dev libxcursor-dev libxi-dev \
     libxrandr-dev libxfixes-dev libxss-dev libgl1-mesa-dev
 ```
 
@@ -63,7 +64,13 @@ every change with GCC, Clang, Visual C++, MinGW-w64 and Apple Clang.
 | `width`, `color`, `penDown` | How it draws the next lines; `penDown = false` moves without drawing |
 
 `show(turtle, title)`, from `Window.hpp`, opens the window with the whole drawing. `play(turtle, title, seconds)`, from
-`Player.hpp`, draws it line by line over that time, and any key plays it again. Esc closes the window.
+`Player.hpp`, draws it line by line over that time. The 1280 × 720 steps around (0, 0) always fit in the window.
+
+| Key | |
+| --- | --- |
+| Esc | Closes the window |
+| S | Saves the picture as `<title>.png` in the current folder, replacing an older one |
+| Any other key | Plays the animation again |
 
 `fractal(turtle, length, turns, level)` draws a line made of equal pieces, one after each turn. Each level replaces
 every piece with the whole shape again. Try `{45, -90}` with level 12 for the Lévy C curve.
@@ -83,14 +90,14 @@ Each folder in `src/` is a library that sees only the ones it uses.
 | --- | --- | --- |
 | `turtle` | Moves the turtle and stores its lines | |
 | `fractal` | Draws fractals with a turtle | `turtle` |
-| `player` | Opens the window, paints the lines and animates them | `turtle`, SDL2 |
+| `player` | Opens the window, paints the lines and animates them | `turtle`, SDL3 |
 
 For a debug build that stops on memory errors and undefined behaviour, use the `sanitize` preset (GCC or Clang).
 
 ## History
 
-I wrote the first version in February 2023 with Visual Studio 2019. In December 2026 I rewrote it with CMake and C++20;
-the original is still in the [history](../../commits/master).
+I wrote the first version in February 2023 with Visual Studio 2019. In December 2026 I rewrote it with CMake, C++20 and
+SDL3; the original is still in the [history](../../commits/master).
 
 ### The DLL story
 
@@ -107,7 +114,7 @@ folders of your `PATH`, and that went wrong for me:
 This is a gem that I found when I was trying to make sense of the error:
 [CppCon 2017: "Everything You Ever Wanted to Know about DLLs"](https://www.youtube.com/watch?v=JPQWQfDhICA).
 
-SDL2 is now linked statically, so this can't happen any more.
+SDL is now linked statically, so this can't happen any more.
 
 ## License
 
