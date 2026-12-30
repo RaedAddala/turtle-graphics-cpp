@@ -1,5 +1,6 @@
 # Turtle Graphics
 
+[![CI](https://github.com/RaedAddala/turtle-graphics-cpp/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/RaedAddala/turtle-graphics-cpp/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)
 ![SDL2](https://img.shields.io/badge/SDL-2-blue)
@@ -45,8 +46,8 @@ cmake --build --preset default
 ./build/snowflake
 ```
 
-With Visual C++, run these in the x64 Native Tools Command Prompt. It is tested on Linux and builds on Windows with
-Visual C++ and MinGW-w64; macOS is untested.
+With Visual C++, run these in the x64 Native Tools Command Prompt. [GitHub Actions](.github/workflows/ci.yml) builds
+every change with GCC, Clang, Visual C++, MinGW-w64 and Apple Clang.
 
 ## Use
 
@@ -84,7 +85,7 @@ Each folder in `src/` is a library that sees only the ones it uses.
 | `fractal` | Draws fractals with a turtle | `turtle` |
 | `player` | Opens the window, paints the lines and animates them | `turtle`, SDL2 |
 
-For a debug build that stops on memory errors and reports undefined behaviour, use the `sanitize` preset (GCC or Clang).
+For a debug build that stops on memory errors and undefined behaviour, use the `sanitize` preset (GCC or Clang).
 
 ## History
 

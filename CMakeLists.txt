@@ -4,7 +4,10 @@ project(TurtleGraphics LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 set(SDL_SHARED OFF)
 set(SDL_TEST OFF)
 include(FetchContent)
@@ -33,3 +36,7 @@ target_link_libraries(player PUBLIC turtle PRIVATE SDL2::SDL2-static)
 
 add_executable(snowflake examples/Snowflake.cpp)
 target_link_libraries(snowflake PRIVATE fractal player)
+
+install(TARGETS snowflake DESTINATION .)
+install(FILES LICENSE DESTINATION .)
+install(FILES ${sdl2_SOURCE_DIR}/LICENSE.txt DESTINATION . RENAME SDL2-LICENSE.txt)
