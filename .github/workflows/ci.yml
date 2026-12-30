@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: 4
+
+jobs:
+  check:
+    name: Bugs and performance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CC: clang
+      CXX: clang++
+      CXXFLAGS: -Werror
+      SDL_VIDEODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the layout
+        run: clang-format --dry-run --Werror src/*/* examples/*
+
+      - name: Build
+        run: |
+          for preset in default sanitize; do
+            cmake --preset $preset -DSDL_X11=OFF
+            cmake --build --preset $preset
+          done
+
+      - name: Look for bugs and slow code
+        run: clang-tidy -p build --quiet src/*/*.cpp examples/*.cpp
+
+      - name: Run with sanitizers
+        run: timeout --preserve-status 10 build-sanitize/snowflake
+
+      - name: Run with at most 1 second of processor time
+        run: |
+          ulimit -t 1
+          timeout --preserve-status 10 build/snowflake
+
+      - name: Run with Valgrind
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y valgrind
+          timeout --preserve-status 20 valgrind --error-exitcode=1 --leak-check=full \
+            --errors-for-leak-kinds=definite build/snowflake
+
+      - name: Show where the time goes
+        run: |
+          timeout --preserve-status 20 valgrind --tool=callgrind --callgrind-out-file=profile build/snowflake
+          (echo '```'; callgrind_annotate --threshold=90 profile; echo '```') >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: ${{ matrix.name }}
+    needs: check
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.debian && 'debian:12' || '' }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-24.04, debian: amd64, target: x86_64-linux-gnu }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, debian: arm64, target: aarch64-linux-gnu }
+          - { name: linux-x86, os: ubuntu-24.04, debian: i386, target: i686-linux-gnu, options: -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=i686 }
+          - { name: linux-armhf, os: ubuntu-24.04, debian: armhf, target: arm-linux-gnueabihf, options: -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=armv7l }
+          - { name: windows-x64, os: windows-2025, options: -A x64, strict: -WX }
+          - { name: windows-x86, os: windows-2025, options: -A Win32, strict: -WX }
+          - { name: windows-arm64, os: windows-11-arm, options: -A ARM64, strict: -WX }
+          - { name: windows-mingw, os: windows-2025, options: -G Ninja }
+          - { name: macos-universal, os: macos-26, options: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 }
+    env:
+      # Visual C++ ignores these two, and on macOS they are Apple Clang.
+      CC: ${{ matrix.target && format('{0}-gcc', matrix.target) || 'gcc' }}
+      CXX: ${{ matrix.target && format('{0}-g++', matrix.target) || 'g++' }}
+      CXXFLAGS: ${{ matrix.strict || '-Werror' }}
+      OPTIONS: ${{ matrix.options }}
+      PACKAGE: turtle-graphics-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the compiler and libraries
+        if: matrix.debian
+        env:
+          ARCH: ${{ matrix.debian }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          echo 'deb http://deb.debian.org/debian bookworm-backports main' > /etc/apt/sources.list.d/backports.list
+          dpkg --add-architecture $ARCH
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates make xvfb xauth g++-${TARGET//_/-} \
+            lib{x11,xext,xcursor,xi,xrandr,xfixes,xss,gl1-mesa}-dev:$ARCH
+          apt-get install -y --no-install-recommends -t bookworm-backports cmake
+
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release $OPTIONS
+          cmake --build build --config Release
+
+      - name: Package
+        run: |
+          cmake --install build --config Release --strip --prefix $PACKAGE
+          cmake -E tar cf $PACKAGE.zip --format=zip $PACKAGE
+
+      - name: Start the packaged program
+        if: matrix.name != 'linux-armhf'
+        run: |
+          ${{ matrix.debian && 'xvfb-run -a' || '' }} $PACKAGE/snowflake &
+          sleep 5
+          kill $!
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.name != 'windows-mingw'
+        with:
+          path: ${{ env.PACKAGE }}.zip
+          archive: false
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+          skip-decompress: true
+      - run: gh release create "$GITHUB_REF_NAME" packages/* --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
