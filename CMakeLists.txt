@@ -7,15 +7,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
-set(SDL_SHARED OFF)
-set(SDL_TEST OFF)
+set(BUILD_SHARED_LIBS OFF)
+foreach(unused TEST_LIBRARY AUDIO CAMERA DIALOG GPU HAPTIC HIDAPI JOYSTICK POWER SENSOR TRAY X11_XTEST)
+    set(SDL_${unused} OFF)
+endforeach()
 include(FetchContent)
-FetchContent_Declare(SDL2
-    URL https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz
-    URL_HASH SHA256=5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
+FetchContent_Declare(SDL3
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+    GIT_TAG release-3.4.22
+    GIT_SHALLOW ON
     SYSTEM EXCLUDE_FROM_ALL)
-FetchContent_MakeAvailable(SDL2)
+FetchContent_MakeAvailable(SDL3)
 
 if(MSVC)
     add_compile_options(/W4)
@@ -32,11 +34,11 @@ target_link_libraries(fractal PUBLIC turtle)
 
 add_library(player src/player/Player.cpp src/player/Window.cpp)
 target_include_directories(player PUBLIC src/player)
-target_link_libraries(player PUBLIC turtle PRIVATE SDL2::SDL2-static)
+target_link_libraries(player PUBLIC turtle PRIVATE SDL3::SDL3-static)
 
 add_executable(snowflake examples/Snowflake.cpp)
 target_link_libraries(snowflake PRIVATE fractal player)
 
 install(TARGETS snowflake DESTINATION .)
 install(FILES LICENSE DESTINATION .)
-install(FILES ${sdl2_SOURCE_DIR}/LICENSE.txt DESTINATION . RENAME SDL2-LICENSE.txt)
+install(FILES ${sdl3_SOURCE_DIR}/LICENSE.txt DESTINATION . RENAME SDL3-LICENSE.txt)
