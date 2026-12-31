@@ -102,11 +102,22 @@ every change with GCC, Clang, Visual C++, MinGW-w64 and Apple Clang.
 `fractal(turtle, length, turns, level)` draws a line made of equal pieces, one after each turn. Each level replaces
 every piece with the whole shape again. Try `{45, -90}` with level 12 for the Lévy C curve.
 
-To add a drawing, put it in `examples/` and add two lines to `CMakeLists.txt`:
+To add a drawing, put it in `examples/` and add two lines to `CMakeLists.txt`, next to those of the snowflake:
 
 ```cmake
 add_executable(square examples/Square.cpp)
 target_link_libraries(square PRIVATE fractal player)
+```
+
+To draw from your own CMake project, add this to its `CMakeLists.txt`:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(turtle-graphics
+    GIT_REPOSITORY https://github.com/RaedAddala/turtle-graphics-cpp.git
+    GIT_TAG v1.1.1)
+FetchContent_MakeAvailable(turtle-graphics)
+target_link_libraries(my_program PRIVATE fractal player)
 ```
 
 ## Code
