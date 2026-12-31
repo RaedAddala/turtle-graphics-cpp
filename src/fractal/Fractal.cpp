@@ -10,6 +10,8 @@ void fractal(Turtle& turtle, double length, std::initializer_list<double> turns,
 		ruler.left(turn);
 		ruler.forward(1);
 	}
+	if (std::abs(ruler.position) < 1e-9) return; // it ends where it started, so no size gives the right length
+
 	Turtle compass;
 	compass.lookAt(ruler.position);
 

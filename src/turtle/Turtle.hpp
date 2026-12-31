@@ -3,32 +3,56 @@
 #include <cstdint>
 #include <vector>
 
-using Point = std::complex<double>; // real() is x, imag() is y; (0, 0) is the center and y points up
+/// A position in steps: real() is x and imag() is y. (0, 0) is the center of the window and y points up.
+using Point = std::complex<double>;
 
 struct Color
 {
 	std::uint8_t r = 0, g = 0, b = 0;
 };
 
+/// One move of the turtle, and the heading it had. The width is 0 if the pen was up. A dot is a line without length.
 struct Line
 {
 	Point from, to;
 	double width;
 	Color color;
+	double heading = 0;
 };
 
+/// Moves over the window and remembers the lines it draws. show() and play() display them.
+/// - position, heading: setting them draws nothing; the heading is in degrees, counter-clockwise from east
+/// - width, color, penDown: how it draws the next lines
+/// - visible: shows the turtle as an arrow
+/// - lines: every move so far, also those with the pen up; clear it to start over
 struct Turtle
 {
 	Point position{};
-	double heading = 0; // degrees, counter-clockwise from east
+	double heading = 0;
 	double width = 1;
 	Color color{};
 	bool penDown = true;
+	bool visible = true;
+	Color background{255, 255, 255};
 	std::vector<Line> lines{};
 
 	void left(double degrees) { heading += degrees; }
 	void right(double degrees) { heading -= degrees; }
 	void lookAt(Point target);
+
+	/// Moves to a point without turning.
 	void goTo(Point target);
+
+	/// Moves ahead, or back if the distance is negative.
 	void forward(double distance);
+
+	/// Moves back to the center and turns east.
+	void home();
+
+	/// Draws a circle around the point that is radius steps to its left, or to its right if radius is negative.
+	/// The extent, in degrees, draws only part of the circle; a negative one goes backwards.
+	void circle(double radius, double extent = 360);
+
+	/// Draws a filled circle around its position, even with the pen up. The size is the diameter.
+	void dot(double size);
 };
