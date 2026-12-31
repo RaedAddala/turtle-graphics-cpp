@@ -14,8 +14,8 @@ A small turtle graphics library in C++20 and [SDL3](https://www.libsdl.org/), mo
 </p>
 
 ```cpp
-#include "LSystem.hpp"
-#include "Player.hpp"
+#include <turtle/LSystem.hpp>
+#include <turtle/Player.hpp>
 using namespace turtle;
 
 int main()
@@ -76,9 +76,9 @@ every change with GCC, Clang, Visual C++, MinGW-w64 and Apple Clang.
 | `background` | The color behind the drawing |
 | `lines` | Its moves so far, also those with the pen up; `lines.clear()` forgets them without moving it |
 
-`show(turtle, title)`, from `Window.hpp`, opens the window with the whole drawing. `play(turtle, title, seconds)`, from
-`Player.hpp`, draws it line by line over that time, always at the same speed. The window shows 1280 × 720 steps around
-(0, 0). A drawing that does not fit is centered and zoomed out.
+`show(turtle, title)` opens the window with the whole drawing. `play(turtle, title, seconds)` draws it line by line over
+that time, always at the same speed. The window shows 1280 × 720 steps around (0, 0). A drawing that does not fit is
+centered and zoomed out.
 
 | Key | |
 | --- | --- |
@@ -102,7 +102,7 @@ text. The turtle then follows the result:
 | `]` | Returns to the last saved position and heading |
 
 Any other letter does nothing by itself; it only helps to build the rules. `draw(turtle, system, length, level)`, from
-`LSystem.hpp`, draws the fractal with lines of that length.
+`turtle/LSystem.hpp`, draws the fractal with lines of that length.
 
 <p>
   <img src="docs/koch.png" width="32%" alt="Six Koch snowflakes inside each other">
@@ -135,18 +135,19 @@ FetchContent_Declare(turtle-graphics
     GIT_REPOSITORY https://github.com/RaedAddala/turtle-graphics-cpp.git
     GIT_TAG v2.0)
 FetchContent_MakeAvailable(turtle-graphics)
-target_link_libraries(my_program PRIVATE lsystem player)
+target_link_libraries(my_program PRIVATE turtle::lsystem turtle::player)
 ```
 
 ## Code
 
-Each folder in `src/` is a library that sees only the ones it uses.
+The headers for your programs are in `include/turtle/`. Each folder in `src/` is a library that sees only the ones it
+uses.
 
 | Library | Work | Uses |
 | --- | --- | --- |
-| `turtle` | Moves the turtle and stores its lines | |
-| `lsystem` | Draws fractals from L-systems | `turtle` |
-| `player` | Opens the window, paints the lines and animates them | `turtle`, SDL3 |
+| `turtle::core` | Moves the turtle and stores its lines | |
+| `turtle::lsystem` | Draws fractals from L-systems | `turtle::core` |
+| `turtle::player` | Opens the window, paints the lines and animates them | `turtle::core`, SDL3 |
 
 For a debug build that stops on memory errors and undefined behaviour, use the `sanitize` preset (GCC or Clang).
 

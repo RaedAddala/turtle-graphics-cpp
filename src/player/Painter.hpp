@@ -1,12 +1,15 @@
 #pragma once
 #include <span>
-#include "Window.hpp"
+#include <turtle/Turtle.hpp>
 
 struct SDL_Renderer;
 struct SDL_Texture;
 
 namespace turtle
 {
+/// The view in turtle steps. Larger drawings are centered and zoomed out to fit.
+constexpr int viewWidth = 1280, viewHeight = 720;
+
 /// Paints a drawing. One that does not fit in the view is centered and zoomed out.
 /// Finished lines stay on a canvas, so each frame only adds the new ones.
 /// - center, view: middle and size of what the window shows, in steps
