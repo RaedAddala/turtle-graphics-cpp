@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Check the layout
-        run: clang-format --dry-run --Werror src/*/* examples/*
+        run: clang-format --dry-run --Werror include/*/* src/*/* examples/*
 
       - name: Build
         run: |
@@ -43,12 +43,41 @@ jobs:
         run: clang-tidy -p build --quiet src/*/*.cpp examples/*.cpp
 
       - name: Run with sanitizers
-        run: timeout --preserve-status 10 build-sanitize/snowflake
-
-      - name: Run with at most 1 second of processor time
         run: |
-          ulimit -t 1
+          timeout --preserve-status 10 build-sanitize/snowflake
+          timeout --preserve-status 10 build-sanitize/plant
+
+      - name: Run with at most 2 seconds of processor time
+        run: |
+          ulimit -t 2
           timeout --preserve-status 10 build/snowflake
+
+      - name: Use from a project with its own SDL3 and player
+        run: |
+          mkdir build/other && cd build/other
+          cat > main.cpp <<'EOF'
+          #include <turtle/Player.hpp>
+          int main()
+          {
+              turtle::Turtle turtle;
+              turtle.circle(100);
+              return turtle::save(turtle, "circle.png");
+          }
+          EOF
+          cat > CMakeLists.txt <<'EOF'
+          cmake_minimum_required(VERSION 3.28)
+          project(Other LANGUAGES C CXX)
+          include(FetchContent)
+          set(SDL_STATIC OFF)
+          FetchContent_Declare(SDL3 SOURCE_DIR ${CMAKE_SOURCE_DIR}/../_deps/sdl3-src)
+          FetchContent_MakeAvailable(SDL3)
+          add_subdirectory(../.. turtle-graphics)
+          add_executable(player main.cpp)
+          target_link_libraries(player PRIVATE turtle::player)
+          EOF
+          cmake -G Ninja -B build -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_X11_XTEST=OFF -DSDL_TEST_LIBRARY=OFF
+          cmake --build build
+          build/player
 
       - name: Run with Valgrind
         run: |

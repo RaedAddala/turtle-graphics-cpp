@@ -1,30 +1,40 @@
-#include "Fractal.hpp"
-#include "Player.hpp"
+#include <turtle/Player.hpp>
+#include <algorithm>
 #include <cmath>
+using namespace turtle;
+
+constexpr double radius = 335;
+
+static void arm(Turtle& turtle, double length)
+{
+	const Point start = turtle.position;
+	const int joints = 6;
+	for (int i = 1; i <= joints; ++i)
+	{
+		const double done = double(i) / joints;
+		turtle.width = 1 + length / 50 * (1 - done);
+		turtle.color = mix({70, 130, 230}, {245, 250, 255}, std::sqrt(length / radius));
+		turtle.forward(length / joints);
+
+		const double side = length * std::min(0.7 * done, 0.6 * (1 - done));
+		if (side < 3) continue;
+		for (double angle : {60, -60})
+		{
+			turtle.left(angle);
+			arm(turtle, side);
+			turtle.right(angle);
+		}
+	}
+	turtle.position = start;
+}
 
 int main()
 {
-	Turtle turtle{.width = 2.5, .background = {12, 18, 38}};
-	const Color colors[] = {{255, 255, 255}, {215, 240, 255}, {165, 215, 250},
-	                        {115, 180, 240}, {75, 140, 220},  {50, 100, 185}};
-
-	// Koch snowflakes from the center outwards. Each one fits exactly between the notches of the next.
-	double radius = 21.5;
+	Turtle turtle{.heading = 90, .background = {12, 18, 38}};
 	for (int i = 0; i < 6; ++i)
 	{
-		turtle.color = colors[i];
-		turtle.penDown = false;
-		turtle.home();
-		turtle.left(30 * i);
-		turtle.forward(radius);
-		turtle.right(150);
-		turtle.penDown = true;
-		for (int side = 0; side < 3; ++side)
-		{
-			fractal(turtle, radius * std::sqrt(3), {0, 60, -120, 60}, 2 + i / 2);
-			turtle.right(120);
-		}
-		radius *= std::sqrt(3);
+		arm(turtle, radius);
+		turtle.right(60);
 	}
-	return play(turtle, "Koch snowflake", 8);
+	return play(turtle, "Snowflake", 8);
 }

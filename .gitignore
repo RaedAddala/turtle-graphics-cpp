@@ -1,14 +1,11 @@
-# CMake
 build/
 build-*/
 CMakeUserPresets.json
 
-# Editors
 .vs/
 .vscode/
 .idea/
 .cache/
 
-# Operating systems
 .DS_Store
 Thumbs.db

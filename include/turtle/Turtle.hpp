@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <vector>
 
+namespace turtle
+{
 /// A position in steps: real() is x and imag() is y. (0, 0) is the center of the window and y points up.
 using Point = std::complex<double>;
 
@@ -11,19 +13,23 @@ struct Color
 	std::uint8_t r = 0, g = 0, b = 0;
 };
 
-/// One move of the turtle, and the heading it had. The width is 0 if the pen was up. A dot is a line without length.
+/// Blends two colors. The share is limited to 0, only the first color, up to 1, only the second.
+Color mix(Color first, Color second, double share);
+
+/// One move of the turtle, with the pen and heading it had. It is only visible if the pen was down.
+/// A dot is a line without length.
 struct Line
 {
 	Point from, to;
 	double width;
 	Color color;
+	bool penDown = true;
 	double heading = 0;
 };
 
 /// Moves over the window and remembers the lines it draws. show() and play() display them.
 /// - position, heading: setting them draws nothing; the heading is in degrees, counter-clockwise from east
 /// - width, color, penDown: how it draws the next lines
-/// - visible: shows the turtle as an arrow
 /// - lines: every move so far, also those with the pen up; clear it to start over
 struct Turtle
 {
@@ -43,7 +49,6 @@ struct Turtle
 	/// Moves to a point without turning.
 	void goTo(Point target);
 
-	/// Moves ahead, or back if the distance is negative.
 	void forward(double distance);
 
 	/// Moves back to the center and turns east.
@@ -56,3 +61,7 @@ struct Turtle
 	/// Draws a filled circle around its position, even with the pen up. The size is the diameter.
 	void dot(double size);
 };
+
+/// Colors the lines drawn so far, from the first color at the start to the last at the end.
+void fade(Turtle& turtle, const std::vector<Color>& colors);
+}
