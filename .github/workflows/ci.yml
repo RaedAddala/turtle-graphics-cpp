@@ -52,6 +52,33 @@ jobs:
           ulimit -t 2
           timeout --preserve-status 10 build/snowflake
 
+      - name: Use from a project with its own SDL3 and player
+        run: |
+          mkdir build/other && cd build/other
+          cat > main.cpp <<'EOF'
+          #include <turtle/Player.hpp>
+          int main()
+          {
+              turtle::Turtle turtle;
+              turtle.circle(100);
+              return turtle::save(turtle, "circle.png");
+          }
+          EOF
+          cat > CMakeLists.txt <<'EOF'
+          cmake_minimum_required(VERSION 3.28)
+          project(Other LANGUAGES C CXX)
+          include(FetchContent)
+          set(SDL_STATIC OFF)
+          FetchContent_Declare(SDL3 SOURCE_DIR ${CMAKE_SOURCE_DIR}/../_deps/sdl3-src)
+          FetchContent_MakeAvailable(SDL3)
+          add_subdirectory(../.. turtle-graphics)
+          add_executable(player main.cpp)
+          target_link_libraries(player PRIVATE turtle::player)
+          EOF
+          cmake -G Ninja -B build -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_X11_XTEST=OFF -DSDL_TEST_LIBRARY=OFF
+          cmake --build build
+          build/player
+
       - name: Run with Valgrind
         run: |
           sudo apt-get update

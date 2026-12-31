@@ -21,11 +21,9 @@ using namespace turtle;
 int main()
 {
     const LSystem dragon{"FX", {{'X', "X+YF+"}, {'Y', "-FX-Y"}}, 90};
-    Turtle turtle{.width = 3, .background = {12, 18, 38}};
-    draw(turtle, dragon, 10, 12);
-
-    for (std::size_t i = 0; i < turtle.lines.size(); ++i)
-        turtle.lines[i].color = mix({255, 210, 90}, {230, 60, 110}, double(i) / double(turtle.lines.size()));
+    Turtle turtle{.heading = 90, .width = 7, .background = {12, 18, 38}};
+    draw(turtle, dragon, 7, 14);
+    fade(turtle, {{255, 225, 120}, {250, 110, 80}, {190, 50, 140}, {90, 60, 200}});
     return play(turtle, "Dragon curve", 8);
 }
 ```
@@ -34,6 +32,9 @@ This program draws the dragon curve [below](#l-systems). [examples/Snowflake.cpp
 snowflake with turtle commands alone.
 
 ## Build
+
+The [releases](https://github.com/RaedAddala/turtle-graphics-cpp/releases) have the finished examples for Windows, Linux
+and macOS. To build them yourself, read on.
 
 You need [CMake](https://cmake.org/download/) 3.28 or newer, [Ninja](https://ninja-build.org/),
 [Git](https://git-scm.com/) and a C++20 compiler. CMake downloads SDL3 and links it statically, so there is nothing else
@@ -78,7 +79,8 @@ every change with GCC, Clang, Visual C++, MinGW-w64 and Apple Clang.
 
 `show(turtle, title)` opens the window with the whole drawing. `play(turtle, title, seconds)` draws it line by line over
 that time, always at the same speed. The window shows 1280 × 720 steps around (0, 0). A drawing that does not fit is
-centered and zoomed out.
+centered and zoomed out. `save(turtle, "drawing.png", width)` saves the picture without opening a window; without a
+width, it is 1280 pixels wide.
 
 | Key | |
 | --- | --- |
@@ -86,7 +88,8 @@ centered and zoomed out.
 | S | Saves the picture without the turtle as `<title>.png` in the current folder, replacing an older one |
 | Any other key | Plays the animation again |
 
-Everything is in `namespace turtle`. `mix(first, second, share)` blends two colors.
+Everything is in `namespace turtle`. `mix(first, second, share)` blends two colors, and
+`fade(turtle, {first, second, ...})` colors the whole drawing from its start to its end.
 
 ### L-systems
 
@@ -107,7 +110,10 @@ Any other letter does nothing by itself; it only helps to build the rules. `draw
 <p>
   <img src="docs/koch.png" width="32%" alt="Six Koch snowflakes inside each other">
   <img src="docs/dragon.png" width="32%" alt="The dragon curve">
+  <img src="docs/sierpinski.png" width="32%" alt="The Sierpiński triangle">
+  <img src="docs/hilbert.png" width="32%" alt="The Hilbert curve">
   <img src="docs/plant.png" width="32%" alt="A plant with branches">
+  <img src="docs/cantor.png" width="32%" alt="The first six levels of the Cantor set">
 </p>
 
 | Example | Axiom | Rules | Angle |

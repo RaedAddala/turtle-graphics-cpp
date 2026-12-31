@@ -56,7 +56,12 @@ void Painter::paint(double progress, bool withTurtle)
 		walked = next;
 	}
 	SDL_SetRenderTarget(renderer, canvas);
-	draw(lines.subspan(first, finished - first));
+	constexpr std::size_t group = 4096; // so that SDL does not keep the triangles of all the lines in memory
+	for (std::size_t i = first; i < finished; i += group)
+	{
+		draw(lines.subspan(i, std::min(group, finished - i)));
+		SDL_FlushRenderer(renderer);
+	}
 	SDL_SetRenderTarget(renderer, nullptr);
 	SDL_RenderTexture(renderer, canvas, nullptr, nullptr);
 
@@ -94,21 +99,23 @@ void Painter::draw(std::span<const Line> lines) const
 	{
 		if (!line.penDown || line.width <= 0) continue;
 		const double radius = line.width / 2 * scale;
-		const int sides = 2 + int(2 * std::sqrt(radius)); // of each round end
+		const double strength = std::min(1.0, 2 * radius / (radius + 0.5)); // lines under a pixel only get paler
+		const int sides = 2 + int(2 * std::sqrt(radius));
 		const int count = 2 * (sides + 1), first = int(corners.size());
 		const Point ahead = line.to == line.from ? 1 : (line.to - line.from) / std::abs(line.to - line.from);
 		for (int i = 0; i < count; ++i)
 		{
-			const bool atEnd = i <= sides; // around the end of the line, then around its start
+			const bool atEnd = i <= sides;
 			const double halfTurns = double(atEnd ? i : i - 1) / sides - 0.5;
 			const Point outwards = ahead * std::polar(1.0, halfTurns * std::numbers::pi);
 			const Point middle = ((atEnd ? line.to : line.from) - center) * scale;
 			for (float alpha : {1.0f, 0.0f})
 			{
 				const Point corner = middle + std::max(radius + 0.5 - alpha, 0.0) * outwards;
-				corners.push_back({{float(width / 2.0 + corner.real()), float(height / 2.0 - corner.imag())},
-				                   {line.color.r / 255.0f, line.color.g / 255.0f, line.color.b / 255.0f, alpha},
-				                   {}});
+				corners.push_back(
+					{{float(width / 2.0 + corner.real()), float(height / 2.0 - corner.imag())},
+				     {line.color.r / 255.0f, line.color.g / 255.0f, line.color.b / 255.0f, float(alpha * strength)},
+				     {}});
 			}
 			const int inner = first + 2 * i, next = first + 2 * ((i + 1) % count);
 			if (i > 1) triangles.insert(triangles.end(), {first, inner - 2, inner});

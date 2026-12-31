@@ -5,7 +5,6 @@ using namespace turtle;
 
 constexpr double radius = 335;
 
-/// Draws an arm of ice with smaller arms on both sides, then returns to its start.
 static void arm(Turtle& turtle, double length)
 {
 	const Point start = turtle.position;
@@ -18,7 +17,7 @@ static void arm(Turtle& turtle, double length)
 		turtle.forward(length / joints);
 
 		const double side = length * std::min(0.7 * done, 0.6 * (1 - done));
-		if (side < 5) continue;
+		if (side < 3) continue;
 		for (double angle : {60, -60})
 		{
 			turtle.left(angle);

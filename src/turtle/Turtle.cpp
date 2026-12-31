@@ -1,4 +1,5 @@
 #include <turtle/Turtle.hpp>
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -8,6 +9,7 @@ static constexpr double Degree = std::numbers::pi / 180;
 
 Color mix(Color first, Color second, double share)
 {
+	share = std::clamp(share, 0.0, 1.0);
 	const auto blend = [share](double a, double b) { return std::uint8_t(std::lround(std::lerp(a, b, share))); };
 	return {blend(first.r, second.r), blend(first.g, second.g), blend(first.b, second.b)};
 }
@@ -51,5 +53,17 @@ void Turtle::circle(double radius, double extent)
 void Turtle::dot(double size)
 {
 	lines.push_back({position, position, size, color});
+}
+
+void fade(Turtle& turtle, const std::vector<Color>& colors)
+{
+	if (colors.empty()) return;
+	for (std::size_t i = 0; i < turtle.lines.size(); ++i)
+	{
+		const double place = double(i) / double(turtle.lines.size()) * double(colors.size() - 1);
+		const auto first = std::size_t(place);
+		const std::size_t second = std::min(first + 1, colors.size() - 1);
+		turtle.lines[i].color = mix(colors[first], colors[second], place - double(first));
+	}
 }
 }

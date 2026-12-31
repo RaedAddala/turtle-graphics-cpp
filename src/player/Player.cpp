@@ -1,5 +1,6 @@
 #include "Painter.hpp"
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <chrono>
 #include <turtle/Player.hpp>
 
@@ -8,17 +9,22 @@ namespace turtle
 static bool openWindow(const std::string& title, SDL_Window** window, SDL_Renderer** renderer)
 {
 	if (!SDL_Init(SDL_INIT_VIDEO)) return false;
-	const float zoom = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()); // 1.5 if the system is set to 150%
+	const SDL_DisplayID display = SDL_GetPrimaryDisplay();
+	SDL_Rect screen{0, 0, viewWidth, viewHeight};
+	SDL_GetDisplayUsableBounds(display, &screen);
+	// Leaves room for the title bar on small screens.
+	const float zoom = std::min(
+		{SDL_GetDisplayContentScale(display), 0.9f * float(screen.w) / viewWidth, 0.9f * float(screen.h) / viewHeight});
 	return SDL_CreateWindowAndRenderer(title.c_str(), int(viewWidth * zoom), int(viewHeight * zoom),
 	                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, window, renderer);
 }
 
-static void savePicture(SDL_Renderer* renderer, const std::string& file)
+static bool savePicture(SDL_Surface* picture, const std::string& file)
 {
-	SDL_Surface* picture = SDL_RenderReadPixels(renderer, nullptr);
 	const bool saved = SDL_SavePNG(picture, file.c_str());
 	SDL_Log("%s: %s", file.c_str(), saved ? "saved" : SDL_GetError());
 	SDL_DestroySurface(picture);
+	return saved;
 }
 
 int show(const Turtle& turtle, const std::string& title)
@@ -45,10 +51,10 @@ int play(const Turtle& turtle, const std::string& title, double seconds)
 		if (save)
 		{
 			painter.paint(done, false);
-			savePicture(renderer, title + ".png");
+			savePicture(SDL_RenderReadPixels(renderer, nullptr), title + ".png");
 		}
 		painter.paint(done, turtle.visible);
-		SDL_RenderPresent(renderer); // waits for the screen's next refresh
+		SDL_RenderPresent(renderer);
 
 		save = false;
 		SDL_Event event;
@@ -73,5 +79,25 @@ int play(const Turtle& turtle, const std::string& title, double seconds)
 	SDL_DestroyWindow(window);
 	SDL_Quit();
 	return !ready;
+}
+
+int save(const Turtle& turtle, const std::string& file, int width)
+{
+	if (width < 16 || width > 16384)
+	{
+		SDL_Log("%s: the width must be from 16 to 16384 pixels", file.c_str());
+		return 1;
+	}
+	// Painted at twice the size and then scaled down, because SDL draws thin lines unevenly without a graphics card.
+	const int height = width * viewHeight / viewWidth;
+	SDL_Surface* large = SDL_CreateSurface(2 * width, 2 * height, SDL_PIXELFORMAT_XRGB8888);
+	SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(large);
+	if (renderer) Painter(renderer, turtle).paint(1, false);
+	SDL_RenderPresent(renderer);
+
+	const bool saved = savePicture(SDL_ScaleSurface(large, width, height, SDL_SCALEMODE_LINEAR), file);
+	SDL_DestroyRenderer(renderer);
+	SDL_DestroySurface(large);
+	return !saved;
 }
 }

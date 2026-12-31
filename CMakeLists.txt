@@ -38,7 +38,7 @@ target_link_libraries(turtle_lsystem PUBLIC turtle_core)
 
 add_library(turtle_player src/player/Painter.cpp src/player/Player.cpp)
 add_library(turtle::player ALIAS turtle_player)
-target_link_libraries(turtle_player PUBLIC turtle_core PRIVATE SDL3::SDL3-static)
+target_link_libraries(turtle_player PUBLIC turtle_core PRIVATE SDL3::SDL3)
 
 if(PROJECT_IS_TOP_LEVEL)
     foreach(example Snowflake Koch Dragon Sierpinski Hilbert Plant Cantor)
