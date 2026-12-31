@@ -8,21 +8,41 @@
 A small turtle graphics library in C++20 and [SDL3](https://www.libsdl.org/), modelled on
 [Python's turtle](https://docs.python.org/3/library/turtle.html). You move a turtle, and it draws a line behind it.
 
-![A Koch snowflake drawn by the turtle](docs/snowflake.png)
+<p>
+  <img src="docs/drawing.png" width="49%" alt="The turtle drawing the outermost of six nested Koch snowflakes">
+  <img src="docs/snowflake.png" width="49%" alt="The finished drawing">
+</p>
 
 ```cpp
 #include "Fractal.hpp"
 #include "Player.hpp"
+#include <cmath>
 
 int main()
 {
-    Turtle turtle{.position = {-250, 145}, .width = 2};
-    for (int side = 0; side < 3; ++side)
+    Turtle turtle{.width = 2.5, .background = {12, 18, 38}};
+    const Color colors[] = {{255, 255, 255}, {215, 240, 255}, {165, 215, 250},
+                            {115, 180, 240}, {75, 140, 220},  {50, 100, 185}};
+
+    // Koch snowflakes from the center outwards. Each one fits exactly between the notches of the next.
+    double radius = 21.5;
+    for (int i = 0; i < 6; ++i)
     {
-        fractal(turtle, 500, {0, 60, -120, 60}, 4);
-        turtle.right(120);
+        turtle.color = colors[i];
+        turtle.penDown = false;
+        turtle.home();
+        turtle.left(30 * i);
+        turtle.forward(radius);
+        turtle.right(150);
+        turtle.penDown = true;
+        for (int side = 0; side < 3; ++side)
+        {
+            fractal(turtle, radius * std::sqrt(3), {0, 60, -120, 60}, 2 + i / 2);
+            turtle.right(120);
+        }
+        radius *= std::sqrt(3);
     }
-    return play(turtle, "Koch snowflake", 5);
+    return play(turtle, "Koch snowflake", 8);
 }
 ```
 
@@ -60,16 +80,23 @@ every change with GCC, Clang, Visual C++, MinGW-w64 and Apple Clang.
 | `left(degrees)`, `right(degrees)` | Turns |
 | `goTo({x, y})` | Moves to a point |
 | `lookAt({x, y})` | Turns towards a point |
+| `home()` | Moves back to the center and turns east |
+| `circle(radius, extent = 360)` | Draws a circle, or part of one, around a point on its left; a negative radius goes right |
+| `dot(size)` | Draws a filled circle where it is, even with the pen up |
 | `position`, `heading` | Where it is and where it looks; setting them draws nothing |
 | `width`, `color`, `penDown` | How it draws the next lines; `penDown = false` moves without drawing |
+| `visible` | `visible = false` hides the arrow that shows the turtle |
+| `background` | The color behind the drawing |
+| `lines` | Its moves so far, also those with the pen up; `lines.clear()` forgets them without moving it |
 
 `show(turtle, title)`, from `Window.hpp`, opens the window with the whole drawing. `play(turtle, title, seconds)`, from
-`Player.hpp`, draws it line by line over that time. The 1280 × 720 steps around (0, 0) always fit in the window.
+`Player.hpp`, draws it line by line over that time, always at the same speed. The window shows 1280 × 720 steps around
+(0, 0), or more if the drawing needs it.
 
 | Key | |
 | --- | --- |
 | Esc | Closes the window |
-| S | Saves the picture as `<title>.png` in the current folder, replacing an older one |
+| S | Saves the picture without the turtle as `<title>.png` in the current folder, replacing an older one |
 | Any other key | Plays the animation again |
 
 `fractal(turtle, length, turns, level)` draws a line made of equal pieces, one after each turn. Each level replaces

@@ -32,7 +32,7 @@ add_library(fractal src/fractal/Fractal.cpp)
 target_include_directories(fractal PUBLIC src/fractal)
 target_link_libraries(fractal PUBLIC turtle)
 
-add_library(player src/player/Player.cpp src/player/Window.cpp)
+add_library(player src/player/Painter.cpp src/player/Player.cpp src/player/Window.cpp)
 target_include_directories(player PUBLIC src/player)
 target_link_libraries(player PUBLIC turtle PRIVATE SDL3::SDL3-static)
 

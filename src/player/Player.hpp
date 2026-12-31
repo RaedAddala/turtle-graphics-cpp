@@ -1,5 +1,7 @@
 #pragma once
 #include "Turtle.hpp"
 
-// Shows the lines being drawn over that many seconds. Any key but Esc and S starts again.
+/// Opens a window and draws the lines one by one, over that many seconds.
+/// Esc closes the window, S saves the picture as title.png and any other key starts again.
+/// Returns the exit code for main.
 int play(const Turtle& turtle, const char* title, double seconds);
