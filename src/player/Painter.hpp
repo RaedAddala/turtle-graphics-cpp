@@ -1,13 +1,15 @@
 #pragma once
 #include <span>
-#include "Turtle.hpp"
+#include "Window.hpp"
 
 struct SDL_Renderer;
 struct SDL_Texture;
 
-/// Paints a drawing, zoomed out until it fits.
+namespace turtle
+{
+/// Paints a drawing. One that does not fit in the view is centered and zoomed out.
 /// Finished lines stay on a canvas, so each frame only adds the new ones.
-/// - right, top: how far the view reaches from the center, in steps
+/// - center, view: middle and size of what the window shows, in steps
 /// - length: of all the lines together
 /// - finished, walked: number and length of the lines on the canvas
 /// - scale: pixels per step
@@ -29,7 +31,7 @@ class Painter
 
 	SDL_Renderer* renderer;
 	const Turtle& turtle;
-	double right, top;
+	Point center{}, view{viewWidth, viewHeight};
 	double length = 0;
 	SDL_Texture* canvas = nullptr;
 	std::size_t finished = 0;
@@ -37,3 +39,4 @@ class Painter
 	int width = 0, height = 0;
 	double scale = 1;
 };
+}

@@ -9,42 +9,29 @@ A small turtle graphics library in C++20 and [SDL3](https://www.libsdl.org/), mo
 [Python's turtle](https://docs.python.org/3/library/turtle.html). You move a turtle, and it draws a line behind it.
 
 <p>
-  <img src="docs/drawing.png" width="49%" alt="The turtle drawing the outermost of six nested Koch snowflakes">
-  <img src="docs/snowflake.png" width="49%" alt="The finished drawing">
+  <img src="docs/drawing.png" width="49%" alt="The turtle drawing the fourth arm of a snowflake">
+  <img src="docs/snowflake.png" width="49%" alt="The finished snowflake">
 </p>
 
 ```cpp
-#include "Fractal.hpp"
+#include "LSystem.hpp"
 #include "Player.hpp"
-#include <cmath>
+using namespace turtle;
 
 int main()
 {
-    Turtle turtle{.width = 2.5, .background = {12, 18, 38}};
-    const Color colors[] = {{255, 255, 255}, {215, 240, 255}, {165, 215, 250},
-                            {115, 180, 240}, {75, 140, 220},  {50, 100, 185}};
+    const LSystem dragon{"FX", {{'X', "X+YF+"}, {'Y', "-FX-Y"}}, 90};
+    Turtle turtle{.width = 3, .background = {12, 18, 38}};
+    draw(turtle, dragon, 10, 12);
 
-    // Koch snowflakes from the center outwards. Each one fits exactly between the notches of the next.
-    double radius = 21.5;
-    for (int i = 0; i < 6; ++i)
-    {
-        turtle.color = colors[i];
-        turtle.penDown = false;
-        turtle.home();
-        turtle.left(30 * i);
-        turtle.forward(radius);
-        turtle.right(150);
-        turtle.penDown = true;
-        for (int side = 0; side < 3; ++side)
-        {
-            fractal(turtle, radius * std::sqrt(3), {0, 60, -120, 60}, 2 + i / 2);
-            turtle.right(120);
-        }
-        radius *= std::sqrt(3);
-    }
-    return play(turtle, "Koch snowflake", 8);
+    for (std::size_t i = 0; i < turtle.lines.size(); ++i)
+        turtle.lines[i].color = mix({255, 210, 90}, {230, 60, 110}, double(i) / double(turtle.lines.size()));
+    return play(turtle, "Dragon curve", 8);
 }
 ```
+
+This program draws the dragon curve [below](#l-systems). [examples/Snowflake.cpp](examples/Snowflake.cpp) draws the
+snowflake with turtle commands alone.
 
 ## Build
 
@@ -91,7 +78,7 @@ every change with GCC, Clang, Visual C++, MinGW-w64 and Apple Clang.
 
 `show(turtle, title)`, from `Window.hpp`, opens the window with the whole drawing. `play(turtle, title, seconds)`, from
 `Player.hpp`, draws it line by line over that time, always at the same speed. The window shows 1280 × 720 steps around
-(0, 0), or more if the drawing needs it.
+(0, 0). A drawing that does not fit is centered and zoomed out.
 
 | Key | |
 | --- | --- |
@@ -99,15 +86,46 @@ every change with GCC, Clang, Visual C++, MinGW-w64 and Apple Clang.
 | S | Saves the picture without the turtle as `<title>.png` in the current folder, replacing an older one |
 | Any other key | Plays the animation again |
 
-`fractal(turtle, length, turns, level)` draws a line made of equal pieces, one after each turn. Each level replaces
-every piece with the whole shape again. Try `{45, -90}` with level 12 for the Lévy C curve.
+Everything is in `namespace turtle`. `mix(first, second, share)` blends two colors.
 
-To add a drawing, put it in `examples/` and add two lines to `CMakeLists.txt`, next to those of the snowflake:
+### L-systems
 
-```cmake
-add_executable(square examples/Square.cpp)
-target_link_libraries(square PRIVATE fractal player)
-```
+An L-system describes a fractal as text. It starts with an axiom, and at every level its rules replace symbols with more
+text. The turtle then follows the result:
+
+| Symbol | Action |
+| --- | --- |
+| `F` | Moves forward and draws a line |
+| `G` | Moves forward without drawing |
+| `+`, `-` | Turns left, turns right |
+| `[` | Saves the position and heading |
+| `]` | Returns to the last saved position and heading |
+
+Any other letter does nothing by itself; it only helps to build the rules. `draw(turtle, system, length, level)`, from
+`LSystem.hpp`, draws the fractal with lines of that length.
+
+<p>
+  <img src="docs/koch.png" width="32%" alt="Six Koch snowflakes inside each other">
+  <img src="docs/dragon.png" width="32%" alt="The dragon curve">
+  <img src="docs/plant.png" width="32%" alt="A plant with branches">
+</p>
+
+| Example | Axiom | Rules | Angle |
+| --- | --- | --- | --- |
+| [Koch snowflake](examples/Koch.cpp) | `F--F--F` | `F → F+F--F+F` | 60° |
+| [Dragon curve](examples/Dragon.cpp) | `FX` | `X → X+YF+`, `Y → -FX-Y` | 90° |
+| [Sierpiński triangle](examples/Sierpinski.cpp) | `YF` | `X → YF+XF+Y`, `Y → XF-YF-X` | 60° |
+| [Hilbert curve](examples/Hilbert.cpp) | `X` | `X → +YF-XFX-FY+`, `Y → -XF+YFY+FX-` | 90° |
+| [Plant](examples/Plant.cpp) | `X` | `X → F+[[X]-X]-F[-FX]+X`, `F → FF` | 25° |
+| [Cantor set](examples/Cantor.cpp) | `F` | `F → FGF`, `G → GGG` | |
+
+To learn more, watch [The Coding Train's video](https://www.youtube.com/watch?v=f6ra024-ASY) or read
+[The Algorithmic Beauty of Plants](http://algorithmicbotany.org/papers/abop/abop.pdf).
+
+### Your own drawings
+
+Put the drawing in `examples/` and add its name to the list in `CMakeLists.txt`. The program gets the same name in
+lowercase.
 
 To draw from your own CMake project, add this to its `CMakeLists.txt`:
 
@@ -115,9 +133,9 @@ To draw from your own CMake project, add this to its `CMakeLists.txt`:
 include(FetchContent)
 FetchContent_Declare(turtle-graphics
     GIT_REPOSITORY https://github.com/RaedAddala/turtle-graphics-cpp.git
-    GIT_TAG v1.1.1)
+    GIT_TAG v2.0)
 FetchContent_MakeAvailable(turtle-graphics)
-target_link_libraries(my_program PRIVATE fractal player)
+target_link_libraries(my_program PRIVATE lsystem player)
 ```
 
 ## Code
@@ -127,7 +145,7 @@ Each folder in `src/` is a library that sees only the ones it uses.
 | Library | Work | Uses |
 | --- | --- | --- |
 | `turtle` | Moves the turtle and stores its lines | |
-| `fractal` | Draws fractals with a turtle | `turtle` |
+| `lsystem` | Draws fractals from L-systems | `turtle` |
 | `player` | Opens the window, paints the lines and animates them | `turtle`, SDL3 |
 
 For a debug build that stops on memory errors and undefined behaviour, use the `sanitize` preset (GCC or Clang).

@@ -1,13 +1,14 @@
 #include "Window.hpp"
 #include "Painter.hpp"
 #include <SDL3/SDL.h>
-#include <string>
 
-static bool openWindow(const char* title, SDL_Window** window, SDL_Renderer** renderer)
+namespace turtle
+{
+static bool openWindow(const std::string& title, SDL_Window** window, SDL_Renderer** renderer)
 {
 	if (!SDL_Init(SDL_INIT_VIDEO)) return false;
 	const float zoom = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()); // 1.5 if the system is set to 150%
-	return SDL_CreateWindowAndRenderer(title, int(viewWidth * zoom), int(viewHeight * zoom),
+	return SDL_CreateWindowAndRenderer(title.c_str(), int(viewWidth * zoom), int(viewHeight * zoom),
 	                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, window, renderer);
 }
 
@@ -19,7 +20,7 @@ static void savePicture(SDL_Renderer* renderer, const std::string& file)
 	SDL_DestroySurface(picture);
 }
 
-int show(const Turtle& turtle, const char* title, const Progress& progress)
+int show(const Turtle& turtle, const std::string& title, const Progress& progress)
 {
 	SDL_Window* window = nullptr;
 	SDL_Renderer* renderer = nullptr;
@@ -35,7 +36,7 @@ int show(const Turtle& turtle, const char* title, const Progress& progress)
 		if (save)
 		{
 			painter.paint(done, false);
-			savePicture(renderer, std::string(title) + ".png");
+			savePicture(renderer, title + ".png");
 		}
 		painter.paint(done, turtle.visible);
 		SDL_RenderPresent(renderer); // waits for the screen's next refresh
@@ -63,4 +64,5 @@ int show(const Turtle& turtle, const char* title, const Progress& progress)
 	SDL_DestroyWindow(window);
 	SDL_Quit();
 	return !ready;
+}
 }

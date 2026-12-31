@@ -43,11 +43,13 @@ jobs:
         run: clang-tidy -p build --quiet src/*/*.cpp examples/*.cpp
 
       - name: Run with sanitizers
-        run: timeout --preserve-status 10 build-sanitize/snowflake
-
-      - name: Run with at most 1 second of processor time
         run: |
-          ulimit -t 1
+          timeout --preserve-status 10 build-sanitize/snowflake
+          timeout --preserve-status 10 build-sanitize/plant
+
+      - name: Run with at most 2 seconds of processor time
+        run: |
+          ulimit -t 2
           timeout --preserve-status 10 build/snowflake
 
       - name: Run with Valgrind

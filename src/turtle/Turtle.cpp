@@ -1,7 +1,16 @@
 #include "Turtle.hpp"
+#include <cmath>
 #include <numbers>
 
+namespace turtle
+{
 static constexpr double Degree = std::numbers::pi / 180;
+
+Color mix(Color first, Color second, double share)
+{
+	const auto blend = [share](double a, double b) { return std::uint8_t(std::lround(std::lerp(a, b, share))); };
+	return {blend(first.r, second.r), blend(first.g, second.g), blend(first.b, second.b)};
+}
 
 void Turtle::lookAt(Point target)
 {
@@ -10,7 +19,7 @@ void Turtle::lookAt(Point target)
 
 void Turtle::goTo(Point target)
 {
-	if (target != position) lines.push_back({position, target, penDown ? width : 0, color, heading});
+	if (target != position) lines.push_back({position, target, width, color, penDown, heading});
 	position = target;
 }
 
@@ -42,4 +51,5 @@ void Turtle::circle(double radius, double extent)
 void Turtle::dot(double size)
 {
 	lines.push_back({position, position, size, color});
+}
 }

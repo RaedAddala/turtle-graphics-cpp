@@ -1,21 +1,31 @@
 #include "Painter.hpp"
-#include "Window.hpp"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <numbers>
 
-Painter::Painter(SDL_Renderer* renderer, const Turtle& turtle)
-	: renderer(renderer), turtle(turtle), right(viewWidth / 2.0), top(viewHeight / 2.0)
+namespace turtle
 {
+Painter::Painter(SDL_Renderer* renderer, const Turtle& turtle) : renderer(renderer), turtle(turtle)
+{
+	if (turtle.lines.empty()) return;
+	Point low = turtle.lines.front().from, high = low;
 	for (const Line& line : turtle.lines)
 	{
 		length += std::abs(line.to - line.from);
+		const double edge = line.width / 2;
 		for (Point end : {line.from, line.to})
 		{
-			right = std::max(right, std::abs(end.real()) + line.width / 2);
-			top = std::max(top, std::abs(end.imag()) + line.width / 2);
+			low = {std::min(low.real(), end.real() - edge), std::min(low.imag(), end.imag() - edge)};
+			high = {std::max(high.real(), end.real() + edge), std::max(high.imag(), end.imag() + edge)};
 		}
 	}
+	const bool fits =
+		std::max(-low.real(), high.real()) <= viewWidth / 2.0 && std::max(-low.imag(), high.imag()) <= viewHeight / 2.0;
+	if (fits) return;
+
+	const Point size = 1.05 * (high - low); // with a small margin
+	center = (low + high) / 2.0;
+	view = {std::max(view.real(), size.real()), std::max(view.imag(), size.imag())};
 }
 
 void Painter::clear()
@@ -34,7 +44,7 @@ void Painter::paint(double progress, bool withTurtle)
 	const std::span<const Line> lines = turtle.lines;
 	const int oldWidth = width, oldHeight = height;
 	SDL_GetRenderOutputSize(renderer, &width, &height);
-	scale = std::min(width / 2.0 / right, height / 2.0 / top);
+	scale = std::min(width / view.real(), height / view.imag());
 	const double steps = progress * length;
 	if (width != oldWidth || height != oldHeight || steps < walked) clear();
 
@@ -82,7 +92,7 @@ void Painter::draw(std::span<const Line> lines) const
 	std::vector<int> triangles;
 	for (const Line& line : lines)
 	{
-		if (line.width <= 0) continue;
+		if (!line.penDown || line.width <= 0) continue;
 		const double radius = line.width / 2 * scale;
 		const int sides = 2 + int(2 * std::sqrt(radius)); // of each round end
 		const int count = 2 * (sides + 1), first = int(corners.size());
@@ -92,10 +102,10 @@ void Painter::draw(std::span<const Line> lines) const
 			const bool atEnd = i <= sides; // around the end of the line, then around its start
 			const double halfTurns = double(atEnd ? i : i - 1) / sides - 0.5;
 			const Point outwards = ahead * std::polar(1.0, halfTurns * std::numbers::pi);
-			const Point center = (atEnd ? line.to : line.from) * scale;
+			const Point middle = ((atEnd ? line.to : line.from) - center) * scale;
 			for (float alpha : {1.0f, 0.0f})
 			{
-				const Point corner = center + std::max(radius + 0.5 - alpha, 0.0) * outwards;
+				const Point corner = middle + std::max(radius + 0.5 - alpha, 0.0) * outwards;
 				corners.push_back({{float(width / 2.0 + corner.real()), float(height / 2.0 - corner.imag())},
 				                   {line.color.r / 255.0f, line.color.g / 255.0f, line.color.b / 255.0f, alpha},
 				                   {}});
@@ -107,4 +117,5 @@ void Painter::draw(std::span<const Line> lines) const
 	}
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 	SDL_RenderGeometry(renderer, nullptr, corners.data(), int(corners.size()), triangles.data(), int(triangles.size()));
+}
 }

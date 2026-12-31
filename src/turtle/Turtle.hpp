@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <vector>
 
+namespace turtle
+{
 /// A position in steps: real() is x and imag() is y. (0, 0) is the center of the window and y points up.
 using Point = std::complex<double>;
 
@@ -11,12 +13,17 @@ struct Color
 	std::uint8_t r = 0, g = 0, b = 0;
 };
 
-/// One move of the turtle, and the heading it had. The width is 0 if the pen was up. A dot is a line without length.
+/// Blends two colors. The share goes from 0, only the first color, to 1, only the second.
+Color mix(Color first, Color second, double share);
+
+/// One move of the turtle, with the pen and heading it had. It is only visible if the pen was down.
+/// A dot is a line without length.
 struct Line
 {
 	Point from, to;
 	double width;
 	Color color;
+	bool penDown = true;
 	double heading = 0;
 };
 
@@ -56,3 +63,4 @@ struct Turtle
 	/// Draws a filled circle around its position, even with the pen up. The size is the diameter.
 	void dot(double size);
 };
+}

@@ -2,7 +2,9 @@
 #include "Window.hpp"
 #include <chrono>
 
-int play(const Turtle& turtle, const char* title, double seconds)
+namespace turtle
+{
+int play(const Turtle& turtle, const std::string& title, double seconds)
 {
 	using Clock = std::chrono::steady_clock;
 	const auto progress = [seconds, start = Clock::now()](bool restart) mutable
@@ -12,4 +14,5 @@ int play(const Turtle& turtle, const char* title, double seconds)
 		return elapsed < seconds ? elapsed / seconds : 1;
 	};
 	return show(turtle, title, progress);
+}
 }
