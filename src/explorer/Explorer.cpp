@@ -1,5 +1,5 @@
 #include "../lsystem/Pen.hpp"
-#include "../player/Window.hpp"
+#include "Scene.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -97,7 +97,7 @@ struct Explorer
 	}
 };
 
-int explore(const Turtle& turtle, const LSystem& system, const std::string& title)
+Scene explorerScene(const Turtle& turtle, const LSystem& system)
 {
 	Explorer explorer{turtle, system};
 	explorer.grow();
@@ -113,7 +113,7 @@ int explore(const Turtle& turtle, const LSystem& system, const std::string& titl
 	const double thinnest = mostZoom < 1e9 ? 1 : turtle.width;
 	start.width = turtle.width * home.size.real() / viewWidth;
 
-	const auto frame = [&](Painter& painter, const View& view, double, bool)
+	const auto frame = [=, &turtle, &system](Painter& painter, const View& view, double, bool)
 	{
 		Turtle drawing;
 		if (painter.prepare(view, turtle.background))
@@ -130,6 +130,11 @@ int explore(const Turtle& turtle, const LSystem& system, const std::string& titl
 		painter.add(drawing.lines);
 		return false;
 	};
-	return run(title, home, mostZoom, frame);
+	return {home, mostZoom, frame};
+}
+
+int explore(const Turtle& turtle, const LSystem& system, const std::string& title)
+{
+	return run(title, explorerScene(turtle, system));
 }
 }

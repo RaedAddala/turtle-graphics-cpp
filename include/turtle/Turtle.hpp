@@ -11,6 +11,7 @@ using Point = std::complex<double>;
 struct Color
 {
 	std::uint8_t r = 0, g = 0, b = 0;
+	bool operator==(const Color&) const = default;
 };
 
 /// Blends two colors. The share is limited to 0, only the first color, up to 1, only the second.

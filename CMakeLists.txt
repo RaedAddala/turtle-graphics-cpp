@@ -21,6 +21,22 @@ FetchContent_Declare(SDL3
     SYSTEM EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(SDL3)
 
+option(TURTLE_RECORDER "Build turtle::recorder, which downloads SDL_image" ${PROJECT_IS_TOP_LEVEL})
+if(TURTLE_RECORDER)
+    set(SDLIMAGE_VENDORED ON)
+    set(SDLIMAGE_DEPS_SHARED OFF)
+    foreach(unused ANI AVIF BMP JPG LBM PCX PNG PNM QOI SVG TGA TIF XCF XPM XV)
+        set(SDLIMAGE_${unused} OFF)
+    endforeach()
+    FetchContent_Declare(SDL3_image
+        GIT_REPOSITORY https://github.com/libsdl-org/SDL_image.git
+        GIT_TAG release-3.4.10
+        GIT_SHALLOW ON
+        GIT_SUBMODULES external/libwebp
+        SYSTEM EXCLUDE_FROM_ALL)
+    FetchContent_MakeAvailable(SDL3_image)
+endif()
+
 if(MSVC)
     add_compile_options(/W4)
 else()
@@ -44,6 +60,13 @@ add_library(turtle_explorer src/explorer/Explorer.cpp)
 add_library(turtle::explorer ALIAS turtle_explorer)
 target_link_libraries(turtle_explorer PUBLIC turtle_lsystem PRIVATE turtle_player)
 
+if(TURTLE_RECORDER)
+    add_library(turtle_recorder src/recorder/Recorder.cpp)
+    add_library(turtle::recorder ALIAS turtle_recorder)
+    target_link_libraries(turtle_recorder PUBLIC turtle_lsystem
+        PRIVATE turtle_explorer turtle_player SDL3_image::SDL3_image SDL3::SDL3)
+endif()
+
 if(PROJECT_IS_TOP_LEVEL)
     foreach(example Snowflake Koch Dragon Sierpinski Hilbert Plant Cantor Tree Gosper Levy Lakes Explore)
         string(TOLOWER ${example} program)
@@ -51,6 +74,10 @@ if(PROJECT_IS_TOP_LEVEL)
         target_link_libraries(${program} PRIVATE turtle::explorer turtle::player)
         install(TARGETS ${program} DESTINATION .)
     endforeach()
+    if(TURTLE_RECORDER)
+        add_executable(record examples/Record.cpp)
+        target_link_libraries(record PRIVATE turtle::recorder)
+    endif()
     install(FILES LICENSE DESTINATION .)
     install(FILES ${sdl3_SOURCE_DIR}/LICENSE.txt DESTINATION . RENAME SDL3-LICENSE.txt)
 endif()

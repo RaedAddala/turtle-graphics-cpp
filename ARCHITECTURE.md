@@ -9,11 +9,13 @@ include/turtle/    the headers for your programs
   LSystem.hpp        turtle::lsystem
   Player.hpp         turtle::player
   Explorer.hpp       turtle::explorer
+  Recorder.hpp       turtle::recorder
 src/
   turtle/            moves the turtle and stores its lines
   lsystem/           turns the text of an L-system into moves
   player/            shows the lines in a window, or saves them
   explorer/          finds the lines of an L-system that a view needs
+  recorder/          saves animations
 examples/          one program per drawing
 docs/              the pictures of the README
 ```
@@ -30,6 +32,10 @@ flowchart TD
     lsystem --> core[turtle::core]
     player --> core
     player -.->|private| SDL3
+    examples --> recorder[turtle::recorder]
+    recorder --> explorer
+    recorder --> player
+    recorder -.->|private| SDL_image
 ```
 
 An arrow means "uses". `turtle::lsystem` and `turtle::player` don't know each other: they meet only in the `Turtle` of
@@ -89,10 +95,13 @@ short `forward`s. Only `dot` adds its line itself, because it has no length.
 | Component | File | Work |
 | --- | --- | --- |
 | `show`, `play`, `save` | `Player.cpp` | The public functions |
-| `animate` | `Player.cpp` | Makes the `Frame` of a turtle: which lines are visible at a given time |
+| `animate` | `Player.cpp` | Makes the `Scene` of a turtle: which lines are visible at a given time |
+| `camera` | `Player.cpp` | Paints pictures of a `Scene` in memory, for `save` and the recorder |
+| `saveSvg` | `Player.cpp` | Writes the lines as text, without `Painter` |
 | `Frame` | `Window.hpp` | A function that paints one view at one moment, and returns whether the picture still changes |
 | `run` | `Window.cpp` | Opens the window, calls the `Frame` and handles the mouse and the keys |
 | `savePicture` | `Window.cpp` | Writes a PNG file |
+| `Scene` | `Window.hpp` | The first view, the deepest zoom and the `Frame` |
 | `View`, `fit` | `Painter.hpp` | The part of the drawing that the window shows, and the first one |
 | `Painter` | `Painter.cpp` | Turns lines into triangles for SDL |
 
@@ -110,7 +119,7 @@ flowchart LR
     run -->|S key| savePicture
 ```
 
-`run` doesn't know turtles. It can show anything that comes as a `Frame`, and `explore` brings its own.
+`run` doesn't know turtles. It can show anything that comes as a `Scene`, and `explore` brings its own.
 
 ### One turn of the loop
 
@@ -143,7 +152,7 @@ only its new lines, however long the drawing is:
 `draw` skips the lines outside the view. It makes each of the others from triangles, with round ends and a soft edge
 one pixel wide, because SDL itself draws only thin, hard lines.
 
-`save` uses the same `Frame` without a window. It paints at twice the size in memory and then scales down.
+`camera` uses the same `Frame` without a window. It paints at twice the size in memory and then scales down.
 
 ## `turtle::explorer`
 
@@ -155,7 +164,8 @@ is in the window, and the others can be skipped without ever creating them.
 | `Part` | What one symbol grows into at one level: where it leaves the pen, and a circle around its lines |
 | `Explorer::grow` | Measures the `Part` of every symbol at every level, each from the level below |
 | `Explorer::visible` | Finds the lines for a view |
-| `explore` | Chooses the first view and the deepest zoom, and gives `run` a `Frame` that calls `visible` |
+| `explorerScene` | Chooses the first view and the deepest zoom, with a `Frame` that calls `visible` |
+| `explore` | Gives that scene to `run` |
 
 `visible` starts with the axiom at the highest level and decides for each symbol:
 
@@ -175,6 +185,19 @@ So the work depends on what the window shows, not on the zoom. There are two lim
 - **Zoom:** it ends at a billion, where `double` is still exact enough. A line that never gets finer, such as a trunk,
   ends it once it is 1000 windows long.
 
+## `turtle::recorder`
+
+A window and a recording show the same `Scene`. `animate` makes one for a turtle and `explorerScene` one for an
+L-system. `run` shows it in a window; the recorder lets `camera` paint it 25 times per second of the animation, and
+gives each picture to SDL_image.
+
+| Component | Work |
+| --- | --- |
+| `record` | Saves the scene of a turtle with a fixed view |
+| `fly` | Saves the scene of an L-system, with a view that shrinks towards its start at (0, 0) |
+
+It is a library of its own because of SDL_image: with the CMake option `TURTLE_RECORDER` off, nothing is downloaded.
+
 ## Where to add something
 
 | To add | Change |
@@ -183,12 +206,13 @@ So the work depends on what the window shows, not on the zoom. There are two lim
 | A command for the turtle | `Turtle`, built on `goTo` |
 | A symbol | `Pen::apply` in `LSystem.cpp`, and the list in `LSystem.hpp` |
 | A key or a mouse action | The event loop in `run` |
-| Another kind of picture in the window | A new `Frame` for `run` |
+| Another kind of picture in the window | A new `Scene` for `run` |
 
 ## Build and checks
 
-- `CMakeLists.txt` downloads SDL3, builds the four libraries, and adds the examples only if this is the main project.
-  It turns off the parts of SDL that nothing here uses, such as `SDL_AUDIO`; to use one, take it off that list.
+- `CMakeLists.txt` downloads SDL3 and SDL_image, builds the five libraries, and adds the examples only if this is the
+  main project. It turns off the parts of SDL that nothing here uses, such as `SDL_AUDIO`; to use one, take it off that
+  list.
 - `CMakePresets.json` has two presets: `default`, and `sanitize`, which stops on memory errors and undefined behaviour.
 - `.github/workflows/ci.yml` first checks the layout, runs clang-tidy, the sanitizers and Valgrind, and uses the library
   from another project. Then it builds and packages the examples for every system. A tag `v*` also makes a release.

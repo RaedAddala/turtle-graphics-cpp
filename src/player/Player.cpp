@@ -1,12 +1,16 @@
 #include "Window.hpp"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <locale>
+#include <memory>
 #include <numeric>
 #include <turtle/Player.hpp>
 
 namespace turtle
 {
-static Frame animate(const Turtle& turtle, double seconds)
+Scene animate(const Turtle& turtle, double seconds)
 {
 	std::vector<double> walked(turtle.lines.size());
 	std::transform_inclusive_scan(
@@ -15,7 +19,7 @@ static Frame animate(const Turtle& turtle, double seconds)
 	const double length = walked.empty() ? 0 : walked.back();
 	std::size_t painted = 0;
 
-	return [=, &turtle](Painter& painter, const View& view, double now, bool withTurtle) mutable
+	const auto frame = [=, &turtle](Painter& painter, const View& view, double now, bool withTurtle) mutable
 	{
 		const double steps = now < seconds ? now / seconds * length : length;
 		const auto finished = std::size_t(std::ranges::upper_bound(walked, steps) - walked.begin());
@@ -34,6 +38,7 @@ static Frame animate(const Turtle& turtle, double seconds)
 		if (withTurtle && turtle.visible) painter.drawTurtle(last.to, last.heading, last.color);
 		return now < seconds;
 	};
+	return {fit(turtle), 1000, frame};
 }
 
 int show(const Turtle& turtle, const std::string& title)
@@ -43,30 +48,72 @@ int show(const Turtle& turtle, const std::string& title)
 
 int play(const Turtle& turtle, const std::string& title, double seconds)
 {
-	return run(title, fit(turtle), 1000, animate(turtle, seconds));
+	return run(title, animate(turtle, seconds));
+}
+
+Camera camera(const Scene& scene, int width)
+{
+	// Painted at twice the size and then scaled down, because SDL draws thin lines unevenly without a graphics card.
+	const int height = width * viewHeight / viewWidth;
+	SDL_Surface* large = SDL_CreateSurface(2 * width, 2 * height, SDL_PIXELFORMAT_XRGB8888);
+	const auto destroy = [large](SDL_Renderer* renderer)
+	{
+		SDL_DestroyRenderer(renderer);
+		SDL_DestroySurface(large);
+	};
+	const std::shared_ptr<SDL_Renderer> renderer(SDL_CreateSoftwareRenderer(large), destroy);
+
+	return [=, painter = Painter{renderer.get()}](const View& view, double seconds, bool withTurtle) mutable
+	{
+		if (renderer) scene.frame(painter, view, seconds, withTurtle);
+		SDL_RenderPresent(renderer.get());
+		return SDL_ScaleSurface(large, width, height, SDL_SCALEMODE_LINEAR);
+	};
+}
+
+static std::ostream& operator<<(std::ostream& out, Color color)
+{
+	return out << "rgb(" << int(color.r) << ',' << int(color.g) << ',' << int(color.b) << ')';
+}
+
+static bool saveSvg(const Turtle& turtle, const std::string& file, int width)
+{
+	const View view = fit(turtle);
+	const double zoom = std::max(view.size.real() / viewWidth, view.size.imag() / viewHeight);
+	const Point size = zoom * Point(viewWidth, viewHeight), corner = view.center - std::conj(size) / 2.0;
+
+	std::ofstream svg(file);
+	svg.imbue(std::locale::classic());
+	svg << "<svg xmlns='http://www.w3.org/2000/svg' width='" << width << "' viewBox='0 0 " << size.real() << ' '
+		<< size.imag() << "' fill='none' stroke-linecap='round' stroke-linejoin='round'>\n<path fill='"
+		<< turtle.background << "' d='M0 0H" << size.real() << 'V' << size.imag() << "H0";
+
+	const auto write = [&](char command, Point point)
+	{ svg << command << point.real() - corner.real() << ' ' << corner.imag() - point.imag(); };
+	Line last{};
+	for (const Line& line : turtle.lines)
+	{
+		if (!line.penDown || !(line.width > 0) || !std::isfinite(std::abs(line.from) + std::abs(line.to))) continue;
+		const bool same = line.color == last.color && line.width == last.width;
+		if (!same) svg << "'/>\n<path stroke='" << line.color << "' stroke-width='" << line.width << "' d='";
+		if (!same || line.from != last.to) write('M', line.from);
+		write('L', line.to);
+		last = line;
+	}
+	svg << "'/>\n</svg>\n";
+	return bool(svg.flush());
 }
 
 int save(const Turtle& turtle, const std::string& file, int width)
 {
-	if (width < 16 || width > 16384)
+	if (!validWidth(file, width)) return 1;
+	if (file.ends_with(".svg"))
 	{
-		SDL_Log("%s: the width must be from 16 to 16384 pixels", file.c_str());
-		return 1;
+		const bool saved = saveSvg(turtle, file, width);
+		SDL_Log("%s: %s", file.c_str(), saved ? "saved" : "could not be written");
+		return !saved;
 	}
-	// Painted at twice the size and then scaled down, because SDL draws thin lines unevenly without a graphics card.
-	const int height = width * viewHeight / viewWidth;
-	SDL_Surface* large = SDL_CreateSurface(2 * width, 2 * height, SDL_PIXELFORMAT_XRGB8888);
-	SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(large);
-	if (renderer)
-	{
-		Painter painter{renderer};
-		animate(turtle, 0)(painter, fit(turtle), 0, false);
-	}
-	SDL_RenderPresent(renderer);
-
-	const bool saved = savePicture(SDL_ScaleSurface(large, width, height, SDL_SCALEMODE_LINEAR), file);
-	SDL_DestroyRenderer(renderer);
-	SDL_DestroySurface(large);
-	return !saved;
+	const Scene scene = animate(turtle, 0);
+	return !savePicture(camera(scene, width)(scene.home, 0, false), file);
 }
 }

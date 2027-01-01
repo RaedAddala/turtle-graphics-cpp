@@ -19,8 +19,9 @@ static bool openWindow(const std::string& title, SDL_Window** window, SDL_Render
 	                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, window, renderer);
 }
 
-int run(const std::string& title, const View& home, double mostZoom, const Frame& frame)
+int run(const std::string& title, const Scene& scene)
 {
+	const auto& [home, mostZoom, frame] = scene;
 	using Clock = std::chrono::steady_clock;
 	using namespace std::chrono_literals;
 	SDL_Window* window = nullptr;
@@ -86,6 +87,13 @@ int run(const std::string& title, const View& home, double mostZoom, const Frame
 	SDL_DestroyWindow(window);
 	SDL_Quit();
 	return !ready;
+}
+
+bool validWidth(const std::string& file, int width)
+{
+	if (width >= 16 && width <= 16384) return true;
+	SDL_Log("%s: the width must be from 16 to 16384 pixels", file.c_str());
+	return false;
 }
 
 bool savePicture(SDL_Surface* picture, const std::string& file)

@@ -80,7 +80,7 @@ every change with GCC, Clang, Visual C++, MinGW-w64 and Apple Clang.
 `show(turtle, title)` opens the window with the whole drawing. `play(turtle, title, seconds)` draws it line by line over
 that time, always at the same speed. The window shows 1280 × 720 steps around (0, 0). A drawing that does not fit is
 centered and zoomed out. `save(turtle, "drawing.png", width)` saves the picture without opening a window; without a
-width, it is 1280 pixels wide.
+width, it is 1280 pixels wide. With a name like `drawing.svg`, it saves an SVG, which stays sharp at any size.
 
 | Key or mouse | |
 | --- | --- |
@@ -116,8 +116,23 @@ Any other letter does nothing by itself; it only helps to build the rules. `draw
 `colors` belong to the system, like its angle; [the tree](examples/Tree.cpp) uses all three.
 
 `explore(turtle, system, title)`, from `turtle/Explorer.hpp`, needs no length or level: it shows the whole fractal and
-adds detail while you zoom in, up to a billion times. [This example](examples/Explore.cpp) explores the Lévy curve. Lines
-that never get finer, like the trunk of the tree, end the zoom earlier.
+adds detail while you zoom in, up to a billion times. [This example](examples/Explore.cpp) explores the Lévy curve.
+Lines that never get finer, like the trunk of the tree, end the zoom earlier.
+
+### Animations
+
+<p>
+  <img src="docs/drawing.webp" width="49%" alt="The turtle drawing the dragon curve">
+  <img src="docs/flight.webp" width="49%" alt="A flight into the Koch snowflake, until it is a million times larger">
+</p>
+
+Both functions are in `turtle/Recorder.hpp` and save an animated `.webp` or `.gif` file without opening a window.
+[examples/Record.cpp](examples/Record.cpp) made the two above.
+
+| Function | |
+| --- | --- |
+| `record(turtle, file, seconds, width = 640)` | Saves the turtle drawing its lines, like `play` |
+| `fly(turtle, system, file, seconds, zoom, width = 640)` | Flies into the start of an L-system, until it is `zoom` times larger |
 
 <p>
   <img src="docs/koch.png" width="32%" alt="Six Koch snowflakes inside each other">
@@ -164,6 +179,9 @@ FetchContent_MakeAvailable(turtle-graphics)
 target_link_libraries(my_program PRIVATE turtle::lsystem turtle::player)
 ```
 
+For `turtle::recorder`, add `set(TURTLE_RECORDER ON)` before `FetchContent_MakeAvailable`. It also downloads
+[SDL_image](https://github.com/libsdl-org/SDL_image).
+
 ## Code
 
 The headers for your programs are in `include/turtle/`. Each folder in `src/` is a library that sees only the ones it
@@ -175,6 +193,7 @@ uses. [ARCHITECTURE.md](ARCHITECTURE.md) explains how they work.
 | `turtle::lsystem` | Draws fractals from L-systems | `turtle::core` |
 | `turtle::player` | Opens the window, paints the lines and animates them | `turtle::core`, SDL3 |
 | `turtle::explorer` | Adds detail to L-systems while you zoom | `turtle::lsystem`, `turtle::player` |
+| `turtle::recorder` | Saves animations | `turtle::explorer`, `turtle::player`, SDL3, SDL_image |
 
 For a debug build that stops on memory errors and undefined behaviour, use the `sanitize` preset (GCC or Clang).
 

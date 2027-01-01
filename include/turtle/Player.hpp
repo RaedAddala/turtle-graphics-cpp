@@ -13,7 +13,8 @@ int show(const Turtle& turtle, const std::string& title);
 /// The mouse and keys are those of show(), and any other key starts again. Returns the exit code for main.
 int play(const Turtle& turtle, const std::string& title, double seconds);
 
-/// Saves the whole drawing as a PNG file, without opening a window. The width is in pixels, from 16 to 16384,
+/// Saves the whole drawing without opening a window, as an SVG file if the name ends with .svg and otherwise as PNG.
+/// SVG stays sharp at any size. The width is in pixels, from 16 to 16384,
 /// and the picture has the shape of the window. Returns the exit code for main.
 int save(const Turtle& turtle, const std::string& file, int width = 1280);
 }
