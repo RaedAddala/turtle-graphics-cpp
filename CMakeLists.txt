@@ -25,6 +25,7 @@ option(TURTLE_RECORDER "Build turtle::recorder, which downloads SDL_image" ${PRO
 if(TURTLE_RECORDER)
     set(SDLIMAGE_VENDORED ON)
     set(SDLIMAGE_DEPS_SHARED OFF)
+    set(FLAG_-mno-sse2 OFF) # libwebp would add it to universal builds, but the headers of macOS need SSE2
     foreach(unused ANI AVIF BMP JPG LBM PCX PNG PNM QOI SVG TGA TIF XCF XPM XV)
         set(SDLIMAGE_${unused} OFF)
     endforeach()
