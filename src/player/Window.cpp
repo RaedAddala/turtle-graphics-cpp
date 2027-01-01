@@ -48,6 +48,7 @@ int run(const std::string& title, const Scene& scene)
 		for (bool more = SDL_WaitEventTimeout(&event, changes ? 0 : -1); more; more = SDL_PollEvent(&event))
 		{
 			if (event.type == SDL_EVENT_QUIT) running = false;
+			if (event.type == SDL_EVENT_USER) start = Clock::now(), view = home;
 			if (event.type == SDL_EVENT_RENDER_TARGETS_RESET || event.type == SDL_EVENT_RENDER_DEVICE_RESET)
 				painter.clear();
 

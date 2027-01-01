@@ -10,18 +10,19 @@
 
 namespace turtle
 {
-Scene animate(const Turtle& turtle, double seconds)
+Scene animate(const Turtle& turtle, double seconds, std::size_t first)
 {
 	std::vector<double> walked(turtle.lines.size());
 	std::transform_inclusive_scan(
 		turtle.lines.begin(), turtle.lines.end(), walked.begin(), std::plus{},
 		[](const Line& line) { return std::abs(line.to - line.from); }, 0.0);
 	const double length = walked.empty() ? 0 : walked.back();
-	std::size_t painted = 0;
+	const double before = first == 0 ? 0 : walked[first - 1];
+	std::size_t painted = walked.size() + 1; // so that the first frame clears the canvas
 
 	const auto frame = [=, &turtle](Painter& painter, const View& view, double now, bool withTurtle) mutable
 	{
-		const double steps = now < seconds ? now / seconds * length : length;
+		const double steps = now < seconds ? std::lerp(before, length, now / seconds) : length;
 		const auto finished = std::size_t(std::ranges::upper_bound(walked, steps) - walked.begin());
 		if (finished < painted) painter.clear();
 		if (painter.prepare(view, turtle.background)) painted = 0;

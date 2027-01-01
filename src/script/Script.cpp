@@ -1,0 +1,89 @@
+#include <turtle/Script.hpp>
+#include <algorithm>
+#include <cmath>
+#include <lua.h>
+#include <lauxlib.h>
+#include <lualib.h>
+
+namespace turtle
+{
+static Turtle& turtleOf(lua_State* lua)
+{
+	return **static_cast<Turtle**>(lua_getextraspace(lua));
+}
+
+static double number(lua_State* lua, int input)
+{
+	const double value = luaL_checknumber(lua, input);
+	luaL_argcheck(lua, std::isfinite(value), input, "the number is too large");
+	return value;
+}
+
+static Color color(lua_State* lua)
+{
+	const auto shade = [&](int input) { return std::uint8_t(std::clamp(number(lua, input), 0.0, 255.0)); };
+	return {shade(1), shade(2), shade(3)};
+}
+
+static int drawn(lua_State* lua)
+{
+	return turtleOf(lua).lines.size() > 1'000'000 ? luaL_error(lua, "the drawing has too many lines") : 0;
+}
+
+static constexpr luaL_Reg commands[] = {
+	{"forward", [](lua_State* lua) { return turtleOf(lua).forward(number(lua, 1)), drawn(lua); }},
+	{"back", [](lua_State* lua) { return turtleOf(lua).forward(-number(lua, 1)), drawn(lua); }},
+	{"left", [](lua_State* lua) { return turtleOf(lua).left(number(lua, 1)), 0; }},
+	{"right", [](lua_State* lua) { return turtleOf(lua).right(number(lua, 1)), 0; }},
+	{"setpos", [](lua_State* lua) { return turtleOf(lua).goTo({number(lua, 1), number(lua, 2)}), drawn(lua); }},
+	{"setheading", [](lua_State* lua) { return turtleOf(lua).heading = number(lua, 1), 0; }},
+	{"home", [](lua_State* lua) { return turtleOf(lua).home(), drawn(lua); }},
+	{"circle",
+     [](lua_State* lua) { return turtleOf(lua).circle(number(lua, 1), luaL_opt(lua, number, 2, 360)), drawn(lua); }},
+	{"dot", [](lua_State* lua) { return turtleOf(lua).dot(number(lua, 1)), drawn(lua); }},
+	{"penup", [](lua_State* lua) { return turtleOf(lua).penDown = false, 0; }},
+	{"pendown", [](lua_State* lua) { return turtleOf(lua).penDown = true, 0; }},
+	{"width", [](lua_State* lua) { return turtleOf(lua).width = number(lua, 1), 0; }},
+	{"color", [](lua_State* lua) { return turtleOf(lua).color = color(lua), 0; }},
+	{"bgcolor", [](lua_State* lua) { return turtleOf(lua).background = color(lua), 0; }},
+	{"hideturtle", [](lua_State* lua) { return turtleOf(lua).visible = false, 0; }},
+	{"showturtle", [](lua_State* lua) { return turtleOf(lua).visible = true, 0; }},
+	{"clear", [](lua_State* lua) { return turtleOf(lua).lines.clear(), 0; }},
+	{},
+};
+
+Script script(Turtle& turtle)
+{
+	const Script script(luaL_newstate(), lua_close);
+	lua_State* lua = script.get();
+	*static_cast<Turtle**>(lua_getextraspace(lua)) = &turtle;
+	luaL_requiref(lua, LUA_MATHLIBNAME, luaopen_math, 1);
+	luaL_requiref(lua, LUA_GNAME, luaopen_base, 1);
+	luaL_setfuncs(lua, commands, 0);
+	run(script, "fd, bk, lt, rt, seth = forward, back, left, right, setheading "
+	            "pu, pd, ht, st = penup, pendown, hideturtle, showturtle "
+	            "math.randomseed(1)"); // the same code always draws the same picture
+	return script;
+}
+
+std::string run(const Script& script, const std::string& code)
+{
+	lua_State* lua = script.get();
+	const auto stop = [](lua_State* running, lua_Debug*) { luaL_error(running, "this takes too long"); };
+	lua_sethook(lua, stop, LUA_MASKCOUNT, 100'000'000);
+	const bool failed = luaL_loadbuffer(lua, code.data(), code.size(), "=input") || lua_pcall(lua, 0, 0, 0);
+	const char* problem = failed ? lua_tostring(lua, -1) : "";
+	const std::string result = problem ? problem : "unknown error";
+	lua_settop(lua, 0);
+	return result;
+}
+
+bool unfinished(const Script& script, const std::string& code)
+{
+	lua_State* lua = script.get();
+	const bool failed = luaL_loadbuffer(lua, code.data(), code.size(), "=input");
+	const bool open = failed && std::string(lua_tostring(lua, -1)).ends_with("<eof>");
+	lua_settop(lua, 0);
+	return open;
+}
+}

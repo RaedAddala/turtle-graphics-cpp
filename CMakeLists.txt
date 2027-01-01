@@ -21,6 +21,16 @@ FetchContent_Declare(SDL3
     SYSTEM EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(SDL3)
 
+FetchContent_Declare(lua
+    GIT_REPOSITORY https://github.com/lua/lua.git
+    GIT_TAG v5.5.1
+    GIT_SHALLOW ON)
+FetchContent_MakeAvailable(lua)
+add_library(turtle_lua STATIC EXCLUDE_FROM_ALL ${lua_SOURCE_DIR}/onelua.c)
+set_source_files_properties(${lua_SOURCE_DIR}/onelua.c PROPERTIES LANGUAGE CXX) # so that errors are exceptions
+target_compile_definitions(turtle_lua PRIVATE MAKE_LIB $<$<BOOL:${UNIX}>:LUA_USE_POSIX>)
+target_include_directories(turtle_lua SYSTEM PUBLIC ${lua_SOURCE_DIR})
+
 option(TURTLE_RECORDER "Build turtle::recorder, which downloads SDL_image" ${PROJECT_IS_TOP_LEVEL})
 if(TURTLE_RECORDER)
     set(SDLIMAGE_VENDORED ON)
@@ -52,6 +62,10 @@ target_compile_features(turtle_core PUBLIC cxx_std_20)
 add_library(turtle_lsystem src/lsystem/LSystem.cpp)
 add_library(turtle::lsystem ALIAS turtle_lsystem)
 target_link_libraries(turtle_lsystem PUBLIC turtle_core)
+
+add_library(turtle_script src/script/Script.cpp)
+add_library(turtle::script ALIAS turtle_script)
+target_link_libraries(turtle_script PUBLIC turtle_core PRIVATE turtle_lua)
 
 add_library(turtle_player src/player/Painter.cpp src/player/Player.cpp src/player/Window.cpp)
 add_library(turtle::player ALIAS turtle_player)

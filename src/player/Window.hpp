@@ -18,7 +18,10 @@ struct Scene
 	Frame frame;
 };
 
-Scene animate(const Turtle& turtle, double seconds);
+/// Draws the lines one by one, but shows those before `first` at once.
+Scene animate(const Turtle& turtle, double seconds, std::size_t first = 0);
+
+/// Starts again after an SDL_EVENT_USER, so that the scene can change while the window is open.
 int run(const std::string& title, const Scene& scene);
 
 /// Paints pictures of a scene without a window. The caller frees them.
