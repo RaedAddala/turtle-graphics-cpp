@@ -9,8 +9,9 @@ namespace turtle
 static Frame animate(const Turtle& turtle, double seconds)
 {
 	std::vector<double> walked(turtle.lines.size());
-	std::transform_inclusive_scan(turtle.lines.begin(), turtle.lines.end(), walked.begin(), std::plus{},
-	                              [](const Line& line) { return std::abs(line.to - line.from); });
+	std::transform_inclusive_scan(
+		turtle.lines.begin(), turtle.lines.end(), walked.begin(), std::plus{},
+		[](const Line& line) { return std::abs(line.to - line.from); }, 0.0);
 	const double length = walked.empty() ? 0 : walked.back();
 	std::size_t painted = 0;
 

@@ -9,7 +9,7 @@ static constexpr double Degree = std::numbers::pi / 180;
 
 Color mix(Color first, Color second, double share)
 {
-	share = std::clamp(share, 0.0, 1.0);
+	share = share > 0 ? std::min(share, 1.0) : 0;
 	const auto blend = [share](double a, double b) { return std::uint8_t(std::lround(std::lerp(a, b, share))); };
 	return {blend(first.r, second.r), blend(first.g, second.g), blend(first.b, second.b)};
 }
@@ -27,7 +27,7 @@ void Turtle::goTo(Point target)
 
 void Turtle::forward(double distance)
 {
-	goTo(position + distance * std::polar(1.0, heading * Degree));
+	goTo(position + distance * std::exp(Point(0, heading * Degree)));
 }
 
 void Turtle::home()
@@ -39,7 +39,7 @@ void Turtle::home()
 void Turtle::circle(double radius, double extent)
 {
 	// Enough straight pieces to stay within 0.1 steps of the real circle.
-	const int pieces = 1 + int(std::abs(extent) / 360 * (12 + 7 * std::sqrt(std::abs(radius))));
+	const int pieces = 1 + int(std::min(1e6, std::abs(extent) / 360 * (12 + 7 * std::sqrt(std::abs(radius)))));
 	const double turn = (radius < 0 ? -extent : extent) / pieces;
 	const double length = 2 * radius * std::sin(turn / 2 * Degree);
 	for (int i = 0; i < pieces; ++i)

@@ -1,6 +1,7 @@
 #include "Painter.hpp"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <cmath>
 #include <numbers>
 
 namespace turtle
@@ -71,7 +72,7 @@ void Painter::drawTurtle(Point position, double heading, Color color) const
 {
 	const double size = std::min(width, height) / 480.0 / scale;
 	const auto corner = [&](Point point)
-	{ return position + size * point * std::polar(1.0, heading / 180 * std::numbers::pi); };
+	{ return position + size * point * std::exp(Point(0, heading / 180 * std::numbers::pi)); };
 	const Point leftWing = corner({-9, 5}), notch = corner({-7, 0}), rightWing = corner({-9, -5});
 	const double thick = 3.2 * size;
 	const Line arrow[] = {{position, leftWing, thick, color},
@@ -92,7 +93,10 @@ void Painter::draw(std::span<const Line> lines) const
 		const double radius = line.width / 2 * scale;
 		const Point center = ((line.from + line.to) / 2.0 - view.center) * scale;
 		const double reach = std::abs(line.to - line.from) / 2 * scale + radius + 1;
-		if (std::abs(center.real()) - reach > width / 2.0 || std::abs(center.imag()) - reach > height / 2.0) continue;
+		// Also false if a number is infinite or NaN.
+		const bool visible = reach < 1e9 && std::abs(center.real()) - reach <= width / 2.0 &&
+		                     std::abs(center.imag()) - reach <= height / 2.0;
+		if (!visible) continue;
 		const double strength = std::min(1.0, 2 * radius / (radius + 0.5)); // lines under a pixel only get paler
 		const int sides = 2 + int(2 * std::sqrt(radius));
 		const int count = 2 * (sides + 1), first = int(corners.size());

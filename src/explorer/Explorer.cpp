@@ -1,6 +1,7 @@
 #include "../lsystem/Pen.hpp"
 #include "../player/Window.hpp"
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <turtle/Explorer.hpp>
 
@@ -34,7 +35,7 @@ struct Explorer
 			const auto& [end, middle, radius] = found->second;
 			const Pen next{pen.place(end.position), std::remainder(pen.heading + end.heading, 360),
 			               pen.length * end.length, pen.width * end.width, pen.colorChanges + end.colorChanges};
-			if (radius > 0) visit(symbol, pen, next, pen.place(middle), radius * pen.length);
+			if (radius > 0) visit(symbol, pen, next, pen.place(middle), radius * std::abs(pen.length));
 			pen = next;
 		}
 		return pen;
@@ -71,7 +72,7 @@ struct Explorer
 	std::vector<Line> visible(const Pen& start, const View& view, double detail) const
 	{
 		std::vector<Line> lines;
-		int work = 50000;
+		int work = 50000; // without the axiom, because a long one would never finish
 		const auto follow = [&](const auto& self, const std::string& text, std::size_t level, const Pen& first) -> void
 		{
 			const auto visit = [&](char symbol, const Pen& pen, const Pen& next, Point middle, double radius)
@@ -79,7 +80,8 @@ struct Explorer
 				const Point away = middle - view.center;
 				const double outside = std::max(std::abs(away.real()) - view.size.real() / 2,
 				                                std::abs(away.imag()) - view.size.imag() / 2);
-				if (--work < 0 || outside > radius || radius < detail / 50) return;
+				if (level < levels.size() - 1 && --work < 0) return;
+				if (outside > radius || radius < detail / 50) return;
 
 				const bool grows = level > 0 && system.rules.contains(symbol);
 				if (grows && 2 * radius > detail)

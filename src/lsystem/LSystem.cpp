@@ -6,7 +6,7 @@ namespace turtle
 {
 Point Pen::place(Point point) const
 {
-	return position + length * point * std::polar(1.0, heading * (std::numbers::pi / 180));
+	return position + length * point * std::exp(Point(0, heading * (std::numbers::pi / 180)));
 }
 
 void Pen::apply(char symbol, const LSystem& system, std::stack<Pen>& saved)
