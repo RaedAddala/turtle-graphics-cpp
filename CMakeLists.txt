@@ -36,7 +36,7 @@ add_library(turtle_lsystem src/lsystem/LSystem.cpp)
 add_library(turtle::lsystem ALIAS turtle_lsystem)
 target_link_libraries(turtle_lsystem PUBLIC turtle_core)
 
-add_library(turtle_player src/player/Painter.cpp src/player/Player.cpp)
+add_library(turtle_player src/player/Painter.cpp src/player/Player.cpp src/player/Window.cpp)
 add_library(turtle::player ALIAS turtle_player)
 target_link_libraries(turtle_player PUBLIC turtle_core PRIVATE SDL3::SDL3)
 
