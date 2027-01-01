@@ -12,9 +12,9 @@ static Frame animate(const Turtle& turtle, double seconds)
 	std::transform_inclusive_scan(turtle.lines.begin(), turtle.lines.end(), walked.begin(), std::plus{},
 	                              [](const Line& line) { return std::abs(line.to - line.from); });
 	const double length = walked.empty() ? 0 : walked.back();
+	std::size_t painted = 0;
 
-	return [=, &turtle, view = fit(turtle), painted = std::size_t(0)](Painter& painter, double now,
-	                                                                  bool withTurtle) mutable
+	return [=, &turtle](Painter& painter, const View& view, double now, bool withTurtle) mutable
 	{
 		const double steps = now < seconds ? now / seconds * length : length;
 		const auto finished = std::size_t(std::ranges::upper_bound(walked, steps) - walked.begin());
@@ -42,7 +42,7 @@ int show(const Turtle& turtle, const std::string& title)
 
 int play(const Turtle& turtle, const std::string& title, double seconds)
 {
-	return run(title, animate(turtle, seconds));
+	return run(title, fit(turtle), animate(turtle, seconds));
 }
 
 int save(const Turtle& turtle, const std::string& file, int width)
@@ -59,7 +59,7 @@ int save(const Turtle& turtle, const std::string& file, int width)
 	if (renderer)
 	{
 		Painter painter{renderer};
-		animate(turtle, 0)(painter, 0, false);
+		animate(turtle, 0)(painter, fit(turtle), 0, false);
 	}
 	SDL_RenderPresent(renderer);
 

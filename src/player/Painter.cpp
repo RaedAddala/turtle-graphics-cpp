@@ -55,6 +55,18 @@ void Painter::add(std::span<const Line> lines)
 	SDL_RenderTexture(renderer, canvas, nullptr, nullptr);
 }
 
+bool Painter::stretch(const View& newView) const
+{
+	const double zoom = view.size.real() / newView.size.real();
+	if (zoom < 0.5 || zoom > 2) return false;
+
+	const Point moved = (view.center - newView.center) * scale * zoom;
+	const SDL_FRect place{float((1 - zoom) * width / 2 + moved.real()), float((1 - zoom) * height / 2 - moved.imag()),
+	                      float(zoom * width), float(zoom * height)};
+	SDL_RenderClear(renderer);
+	return SDL_RenderTexture(renderer, canvas, nullptr, &place);
+}
+
 void Painter::drawTurtle(Point position, double heading, Color color) const
 {
 	const double size = std::min(width, height) / 480.0 / scale;
@@ -78,6 +90,9 @@ void Painter::draw(std::span<const Line> lines) const
 	{
 		if (!line.penDown || line.width <= 0) continue;
 		const double radius = line.width / 2 * scale;
+		const Point center = ((line.from + line.to) / 2.0 - view.center) * scale;
+		const double reach = std::abs(line.to - line.from) / 2 * scale + radius + 1;
+		if (std::abs(center.real()) - reach > width / 2.0 || std::abs(center.imag()) - reach > height / 2.0) continue;
 		const double strength = std::min(1.0, 2 * radius / (radius + 0.5)); // lines under a pixel only get paler
 		const int sides = 2 + int(2 * std::sqrt(radius));
 		const int count = 2 * (sides + 1), first = int(corners.size());

@@ -82,11 +82,14 @@ that time, always at the same speed. The window shows 1280 × 720 steps around (
 centered and zoomed out. `save(turtle, "drawing.png", width)` saves the picture without opening a window; without a
 width, it is 1280 pixels wide.
 
-| Key | |
+| Key or mouse | |
 | --- | --- |
+| Wheel | Zooms in up to 1000 times, and out again |
+| Drag | Moves the drawing |
+| Double-click | Zooms in |
 | Esc | Closes the window |
 | S | Saves the picture without the turtle as `<title>.png` in the current folder, replacing an older one |
-| Any other key | Plays the animation again |
+| Any other key | Shows the whole drawing and plays the animation again |
 
 Everything is in `namespace turtle`. `mix(first, second, share)` blends two colors, and
 `fade(turtle, {first, second, ...})` colors the whole drawing from its start to its end.
@@ -160,7 +163,7 @@ target_link_libraries(my_program PRIVATE turtle::lsystem turtle::player)
 ## Code
 
 The headers for your programs are in `include/turtle/`. Each folder in `src/` is a library that sees only the ones it
-uses.
+uses. [ARCHITECTURE.md](ARCHITECTURE.md) explains how they work.
 
 | Library | Work | Uses |
 | --- | --- | --- |

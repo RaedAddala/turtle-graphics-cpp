@@ -30,8 +30,11 @@ struct Painter
 
 	/// Returns true if the canvas is new and needs all the lines again.
 	bool prepare(const View& newView, Color background);
-	void clear() { width = 0; }
+	void clear() { view.size = 0; }
 	void add(std::span<const Line> lines);
+
+	/// Shows the canvas as it looks in another view. Quick, but not sharp: returns false if it is not good enough.
+	bool stretch(const View& newView) const;
 
 	/// Draws lines with round ends and a soft edge, one pixel wide. A line without length is a dot.
 	void draw(std::span<const Line> lines) const;

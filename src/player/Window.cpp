@@ -18,9 +18,10 @@ static bool openWindow(const std::string& title, SDL_Window** window, SDL_Render
 	                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, window, renderer);
 }
 
-int run(const std::string& title, const Frame& frame)
+int run(const std::string& title, const View& home, const Frame& frame)
 {
 	using Clock = std::chrono::steady_clock;
+	using namespace std::chrono_literals;
 	SDL_Window* window = nullptr;
 	SDL_Renderer* renderer = nullptr;
 	const bool ready = openWindow(title, &window, &renderer);
@@ -28,11 +29,17 @@ int run(const std::string& title, const Frame& frame)
 	SDL_SetRenderVSync(renderer, 1);
 
 	Painter painter{renderer};
-	auto start = Clock::now();
+	View view = home;
+	auto start = Clock::now(), moved = start;
+	bool slow = false;
 	for (bool running = ready; running;)
 	{
-		const double seconds = std::chrono::duration<double>(Clock::now() - start).count();
-		const bool changes = frame(painter, seconds, true);
+		const auto now = Clock::now();
+		const double seconds = std::chrono::duration<double>(now - start).count();
+		const View shown = view;
+		const bool stretched = slow && now - moved < 100ms && painter.stretch(view);
+		const bool changes = stretched || frame(painter, view, seconds, true);
+		if (!stretched) slow = Clock::now() - now > 10ms;
 		SDL_RenderPresent(renderer);
 
 		SDL_Event event;
@@ -41,6 +48,23 @@ int run(const std::string& title, const Frame& frame)
 			if (event.type == SDL_EVENT_QUIT) running = false;
 			if (event.type == SDL_EVENT_RENDER_TARGETS_RESET || event.type == SDL_EVENT_RENDER_DEVICE_RESET)
 				painter.clear();
+
+			SDL_ConvertEventToRenderCoordinates(renderer, &event);
+			const double pixel = std::max(view.size.real() / painter.width, view.size.imag() / painter.height);
+			const auto zoom = [&](double x, double y, double factor)
+			{
+				const double largest = home.size.real(), size = view.size.real();
+				const double change = std::clamp(size / factor, largest / 1000, largest) / size;
+				view.center += (1 - change) * pixel * Point(x - painter.width / 2.0, painter.height / 2.0 - y);
+				view.size *= change;
+			};
+			if (event.type == SDL_EVENT_MOUSE_WHEEL)
+				zoom(event.wheel.mouse_x, event.wheel.mouse_y, std::pow(1.2, event.wheel.y));
+			if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.clicks == 2)
+				zoom(event.button.x, event.button.y, 2);
+			if (event.type == SDL_EVENT_MOUSE_MOTION && (event.motion.state & SDL_BUTTON_LMASK))
+				view.center -= pixel * Point(event.motion.xrel, -event.motion.yrel);
+
 			constexpr SDL_Keymod modifiers = SDL_KMOD_CTRL | SDL_KMOD_SHIFT | SDL_KMOD_ALT | SDL_KMOD_GUI;
 			if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat || (event.key.mod & modifiers)) continue;
 
@@ -48,12 +72,13 @@ int run(const std::string& title, const Frame& frame)
 				running = false;
 			else if (event.key.key == SDLK_S)
 			{
-				frame(painter, seconds, false);
+				frame(painter, view, seconds, false);
 				savePicture(SDL_RenderReadPixels(renderer, nullptr), title + ".png");
 			}
 			else
-				start = Clock::now();
+				start = Clock::now(), view = home;
 		}
+		if (view != shown) moved = Clock::now();
 	}
 
 	SDL_DestroyRenderer(renderer);
