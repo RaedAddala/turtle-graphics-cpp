@@ -41,7 +41,7 @@ add_library(turtle::player ALIAS turtle_player)
 target_link_libraries(turtle_player PUBLIC turtle_core PRIVATE SDL3::SDL3)
 
 if(PROJECT_IS_TOP_LEVEL)
-    foreach(example Snowflake Koch Dragon Sierpinski Hilbert Plant Cantor)
+    foreach(example Snowflake Koch Dragon Sierpinski Hilbert Plant Cantor Tree Gosper Levy Lakes)
         string(TOLOWER ${example} program)
         add_executable(${program} examples/${example}.cpp)
         target_link_libraries(${program} PRIVATE turtle::lsystem turtle::player)

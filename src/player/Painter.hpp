@@ -7,7 +7,7 @@ struct SDL_Texture;
 
 namespace turtle
 {
-/// The size of the window in turtle steps.
+/// The view in turtle steps. Larger drawings are centered and zoomed out to fit.
 constexpr int viewWidth = 1280, viewHeight = 720;
 
 struct View
@@ -16,10 +16,10 @@ struct View
 	bool operator==(const View&) const = default;
 };
 
-/// Larger drawings are centered and zoomed out.
 View fit(const Turtle& turtle);
 
-/// Finished lines stay on a canvas, so each frame only adds the new ones.
+/// Finished lines stay on a canvas, so each frame only adds the new ones and shows it.
+/// - scale: pixels per step
 struct Painter
 {
 	SDL_Renderer* renderer;
@@ -32,7 +32,6 @@ struct Painter
 	bool prepare(const View& newView, Color background);
 	void clear() { width = 0; }
 	void add(std::span<const Line> lines);
-	void showCanvas() const;
 
 	/// Draws lines with round ends and a soft edge, one pixel wide. A line without length is a dot.
 	void draw(std::span<const Line> lines) const;

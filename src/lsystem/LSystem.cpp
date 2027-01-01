@@ -1,62 +1,41 @@
 #include <turtle/LSystem.hpp>
 #include <stack>
+#include <tuple>
 
 namespace turtle
 {
-struct Pose
-{
-	Point position;
-	double heading;
-};
-
-static void follow(Turtle& turtle, const LSystem& system, const std::string& text, double length, int level,
-                   std::stack<Pose>& saved)
-{
-	for (char symbol : text)
-	{
-		const auto rule = system.rules.find(symbol);
-		if (level > 0 && rule != system.rules.end())
-		{
-			follow(turtle, system, rule->second, length, level - 1, saved);
-			continue;
-		}
-		switch (symbol)
-		{
-		case 'F':
-			turtle.forward(length);
-			break;
-		case 'G':
-		{
-			const bool penDown = turtle.penDown;
-			turtle.penDown = false;
-			turtle.forward(length);
-			turtle.penDown = penDown;
-			break;
-		}
-		case '+':
-			turtle.left(system.angle);
-			break;
-		case '-':
-			turtle.right(system.angle);
-			break;
-		case '[':
-			saved.push({turtle.position, turtle.heading});
-			break;
-		case ']':
-			if (saved.empty()) break;
-			turtle.position = saved.top().position;
-			turtle.heading = saved.top().heading;
-			saved.pop();
-			break;
-		default:
-			break;
-		}
-	}
-}
-
 void draw(Turtle& turtle, const LSystem& system, double length, int level)
 {
-	std::stack<Pose> saved;
-	follow(turtle, system, system.axiom, length, level, saved);
+	std::string text = system.axiom;
+	for (; level > 0; --level)
+	{
+		std::string next;
+		for (char symbol : text)
+			next += system.rules.contains(symbol) ? system.rules.at(symbol) : std::string(1, symbol);
+		text.swap(next);
+	}
+
+	const bool penDown = turtle.penDown;
+	std::size_t nextColor = 0;
+	auto state = std::tie(turtle.position, turtle.heading, turtle.width, turtle.color, length, nextColor);
+	std::stack<std::tuple<Point, double, double, Color, double, std::size_t>> saved;
+	for (char symbol : text)
+	{
+		turtle.penDown = penDown && symbol != 'G';
+		if (symbol == 'F' || symbol == 'G') turtle.forward(length);
+		if (symbol == '+') turtle.left(system.angle);
+		if (symbol == '-') turtle.right(system.angle);
+		if (symbol == '|') turtle.left(180);
+		if (symbol == '@') length *= system.shorter;
+		if (symbol == '!') turtle.width *= system.thinner;
+		if (symbol == '\'' && nextColor < system.colors.size()) turtle.color = system.colors[nextColor++];
+		if (symbol == '[') saved.push(state);
+		if (symbol == ']' && !saved.empty())
+		{
+			state = saved.top();
+			saved.pop();
+		}
+	}
+	turtle.penDown = penDown;
 }
 }

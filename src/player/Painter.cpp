@@ -52,10 +52,6 @@ void Painter::add(std::span<const Line> lines)
 		SDL_FlushRenderer(renderer);
 	}
 	SDL_SetRenderTarget(renderer, nullptr);
-}
-
-void Painter::showCanvas() const
-{
 	SDL_RenderTexture(renderer, canvas, nullptr, nullptr);
 }
 

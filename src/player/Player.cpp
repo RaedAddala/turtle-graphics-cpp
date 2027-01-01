@@ -8,27 +8,26 @@ namespace turtle
 {
 static Frame animate(const Turtle& turtle, double seconds)
 {
-	std::vector<double> ends(turtle.lines.size()); // the distance walked at the end of each line
-	std::transform_inclusive_scan(turtle.lines.begin(), turtle.lines.end(), ends.begin(), std::plus{},
+	std::vector<double> walked(turtle.lines.size());
+	std::transform_inclusive_scan(turtle.lines.begin(), turtle.lines.end(), walked.begin(), std::plus{},
 	                              [](const Line& line) { return std::abs(line.to - line.from); });
-	const double length = ends.empty() ? 0 : ends.back();
+	const double length = walked.empty() ? 0 : walked.back();
 
 	return [=, &turtle, view = fit(turtle), painted = std::size_t(0)](Painter& painter, double now,
 	                                                                  bool withTurtle) mutable
 	{
 		const double steps = now < seconds ? now / seconds * length : length;
-		const auto finished = std::size_t(std::ranges::upper_bound(ends, steps) - ends.begin());
+		const auto finished = std::size_t(std::ranges::upper_bound(walked, steps) - walked.begin());
 		if (finished < painted) painter.clear();
 		if (painter.prepare(view, turtle.background)) painted = 0;
 		painter.add(std::span(turtle.lines).subspan(painted, finished - painted));
-		painter.showCanvas();
 		painted = finished;
 
 		Line last{turtle.position, turtle.position, 0, turtle.color, false, turtle.heading};
-		if (finished < ends.size())
+		if (finished < walked.size())
 		{
 			last = turtle.lines[finished];
-			last.to -= (ends[finished] - steps) * (last.to - last.from) / std::abs(last.to - last.from);
+			last.to -= (walked[finished] - steps) * (last.to - last.from) / std::abs(last.to - last.from);
 		}
 		painter.draw({&last, 1});
 		if (withTurtle && turtle.visible) painter.drawTurtle(last.to, last.heading, last.color);

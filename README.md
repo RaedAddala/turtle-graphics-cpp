@@ -101,11 +101,16 @@ text. The turtle then follows the result:
 | `F` | Moves forward and draws a line |
 | `G` | Moves forward without drawing |
 | `+`, `-` | Turns left, turns right |
-| `[` | Saves the position and heading |
-| `]` | Returns to the last saved position and heading |
+| `\|` | Turns around |
+| `@` | Makes the next lines shorter: their length times `shorter` |
+| `!` | Makes the next lines thinner: their width times `thinner` |
+| `'` | Takes the next color from `colors`, until the last one |
+| `[` | Saves the position, heading, length, width and color |
+| `]` | Returns to what was saved last |
 
 Any other letter does nothing by itself; it only helps to build the rules. `draw(turtle, system, length, level)`, from
-`turtle/LSystem.hpp`, draws the fractal with lines of that length.
+`turtle/LSystem.hpp`, draws the fractal with lines of that length. `shorter`, `thinner` and
+`colors` belong to the system, like its angle; [the tree](examples/Tree.cpp) uses all three.
 
 <p>
   <img src="docs/koch.png" width="32%" alt="Six Koch snowflakes inside each other">
@@ -114,6 +119,10 @@ Any other letter does nothing by itself; it only helps to build the rules. `draw
   <img src="docs/hilbert.png" width="32%" alt="The Hilbert curve">
   <img src="docs/plant.png" width="32%" alt="A plant with branches">
   <img src="docs/cantor.png" width="32%" alt="The first six levels of the Cantor set">
+  <img src="docs/tree.png" width="32%" alt="A tree that gets thinner and greener towards its twigs">
+  <img src="docs/gosper.png" width="32%" alt="The Gosper curve">
+  <img src="docs/levy.png" width="32%" alt="The Lévy curve">
+  <img src="docs/lakes.png" width="32%" alt="Square islands and lakes of several sizes">
 </p>
 
 | Example | Axiom | Rules | Angle |
@@ -122,8 +131,12 @@ Any other letter does nothing by itself; it only helps to build the rules. `draw
 | [Dragon curve](examples/Dragon.cpp) | `FX` | `X → X+YF+`, `Y → -FX-Y` | 90° |
 | [Sierpiński triangle](examples/Sierpinski.cpp) | `YF` | `X → YF+XF+Y`, `Y → XF-YF-X` | 60° |
 | [Hilbert curve](examples/Hilbert.cpp) | `X` | `X → +YF-XFX-FY+`, `Y → -XF+YFY+FX-` | 90° |
-| [Plant](examples/Plant.cpp) | `X` | `X → F+[[X]-X]-F[-FX]+X`, `F → FF` | 25° |
+| [Plant](examples/Plant.cpp) | `X` | `X → F+[['!X]-'!X]-F[-F'!X]+'!X`, `F → FF` | 25° |
 | [Cantor set](examples/Cantor.cpp) | `F` | `F → FGF`, `G → GGG` | |
+| [Tree](examples/Tree.cpp) | `X` | `X → F[+@!'X][-@!'X]` | 28° |
+| [Gosper curve](examples/Gosper.cpp) | `FX` | `X → X+YF++YF-FX--FXFX-YF+`, `Y → -FX+YFYF++YF+FX--FX-Y` | 60° |
+| [Lévy curve](examples/Levy.cpp) | `F` | `F → +F--F+` | 45° |
+| [Islands and lakes](examples/Lakes.cpp) | `F+F+F+F` | `F → F+G-FF+F+FF+FG+FF-G+FF-F-FF-FG-FFF`, `G → GGGGGG` | 90° |
 
 To learn more, watch [The Coding Train's video](https://www.youtube.com/watch?v=f6ra024-ASY) or read
 [The Algorithmic Beauty of Plants](http://algorithmicbotany.org/papers/abop/abop.pdf).
