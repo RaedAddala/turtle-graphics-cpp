@@ -42,7 +42,7 @@ int show(const Turtle& turtle, const std::string& title)
 
 int play(const Turtle& turtle, const std::string& title, double seconds)
 {
-	return run(title, fit(turtle), animate(turtle, seconds));
+	return run(title, fit(turtle), 1000, animate(turtle, seconds));
 }
 
 int save(const Turtle& turtle, const std::string& file, int width)

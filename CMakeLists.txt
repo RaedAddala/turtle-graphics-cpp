@@ -40,11 +40,15 @@ add_library(turtle_player src/player/Painter.cpp src/player/Player.cpp src/playe
 add_library(turtle::player ALIAS turtle_player)
 target_link_libraries(turtle_player PUBLIC turtle_core PRIVATE SDL3::SDL3)
 
+add_library(turtle_explorer src/explorer/Explorer.cpp)
+add_library(turtle::explorer ALIAS turtle_explorer)
+target_link_libraries(turtle_explorer PUBLIC turtle_lsystem PRIVATE turtle_player)
+
 if(PROJECT_IS_TOP_LEVEL)
-    foreach(example Snowflake Koch Dragon Sierpinski Hilbert Plant Cantor Tree Gosper Levy Lakes)
+    foreach(example Snowflake Koch Dragon Sierpinski Hilbert Plant Cantor Tree Gosper Levy Lakes Explore)
         string(TOLOWER ${example} program)
         add_executable(${program} examples/${example}.cpp)
-        target_link_libraries(${program} PRIVATE turtle::lsystem turtle::player)
+        target_link_libraries(${program} PRIVATE turtle::explorer turtle::player)
         install(TARGETS ${program} DESTINATION .)
     endforeach()
     install(FILES LICENSE DESTINATION .)

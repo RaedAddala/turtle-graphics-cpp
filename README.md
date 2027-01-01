@@ -115,6 +115,10 @@ Any other letter does nothing by itself; it only helps to build the rules. `draw
 `turtle/LSystem.hpp`, draws the fractal with lines of that length. `shorter`, `thinner` and
 `colors` belong to the system, like its angle; [the tree](examples/Tree.cpp) uses all three.
 
+`explore(turtle, system, title)`, from `turtle/Explorer.hpp`, needs no length or level: it shows the whole fractal and
+adds detail while you zoom in, up to a billion times. [This example](examples/Explore.cpp) explores the Lévy curve. Lines
+that never get finer, like the trunk of the tree, end the zoom earlier.
+
 <p>
   <img src="docs/koch.png" width="32%" alt="Six Koch snowflakes inside each other">
   <img src="docs/dragon.png" width="32%" alt="The dragon curve">
@@ -170,6 +174,7 @@ uses. [ARCHITECTURE.md](ARCHITECTURE.md) explains how they work.
 | `turtle::core` | Moves the turtle and stores its lines | |
 | `turtle::lsystem` | Draws fractals from L-systems | `turtle::core` |
 | `turtle::player` | Opens the window, paints the lines and animates them | `turtle::core`, SDL3 |
+| `turtle::explorer` | Adds detail to L-systems while you zoom | `turtle::lsystem`, `turtle::player` |
 
 For a debug build that stops on memory errors and undefined behaviour, use the `sanitize` preset (GCC or Clang).
 

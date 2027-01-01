@@ -18,7 +18,7 @@ static bool openWindow(const std::string& title, SDL_Window** window, SDL_Render
 	                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY, window, renderer);
 }
 
-int run(const std::string& title, const View& home, const Frame& frame)
+int run(const std::string& title, const View& home, double mostZoom, const Frame& frame)
 {
 	using Clock = std::chrono::steady_clock;
 	using namespace std::chrono_literals;
@@ -54,7 +54,7 @@ int run(const std::string& title, const View& home, const Frame& frame)
 			const auto zoom = [&](double x, double y, double factor)
 			{
 				const double largest = home.size.real(), size = view.size.real();
-				const double change = std::clamp(size / factor, largest / 1000, largest) / size;
+				const double change = std::clamp(size / factor, largest / mostZoom, largest) / size;
 				view.center += (1 - change) * pixel * Point(x - painter.width / 2.0, painter.height / 2.0 - y);
 				view.size *= change;
 			};

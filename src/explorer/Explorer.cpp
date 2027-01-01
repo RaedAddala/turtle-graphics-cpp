@@ -1,0 +1,133 @@
+#include "../lsystem/Pen.hpp"
+#include "../player/Window.hpp"
+#include <algorithm>
+#include <limits>
+#include <turtle/Explorer.hpp>
+
+namespace turtle
+{
+/// What a symbol grows into: where it leaves the pen, and a circle around its lines.
+struct Part
+{
+	Pen end;
+	Point middle{};
+	double radius = -std::numeric_limits<double>::infinity();
+};
+
+struct Explorer
+{
+	const Turtle& turtle;
+	const LSystem& system;
+	std::vector<std::map<char, Part>> levels{{{'F', {{1}, 0.5, 0.5}}}};
+
+	Pen walk(const std::string& text, std::size_t level, Pen pen, const auto& visit) const
+	{
+		std::stack<Pen> saved;
+		for (char symbol : text)
+		{
+			const auto found = levels[level].find(symbol);
+			if (found == levels[level].end())
+			{
+				pen.apply(symbol, system, saved);
+				continue;
+			}
+			const auto& [end, middle, radius] = found->second;
+			const Pen next{pen.place(end.position), std::remainder(pen.heading + end.heading, 360),
+			               pen.length * end.length, pen.width * end.width, pen.colorChanges + end.colorChanges};
+			if (radius > 0) visit(symbol, pen, next, pen.place(middle), radius * pen.length);
+			pen = next;
+		}
+		return pen;
+	}
+
+	Part measure(const std::string& text, std::size_t level) const
+	{
+		Part whole;
+		const auto add = [&](char, const Pen&, const Pen&, Point middle, double radius)
+		{
+			const double apart = std::abs(middle - whole.middle);
+			const double both = std::max({whole.radius, radius, (apart + radius + whole.radius) / 2});
+			if (apart > 0) whole.middle += std::min((both - whole.radius) / apart, 1.0) * (middle - whole.middle);
+			whole.radius = both;
+		};
+		whole.end = walk(text, level, {}, add);
+		return whole;
+	}
+
+	void grow()
+	{
+		for (double largest = 0; levels.size() < 100 && largest < 1e13;)
+		{
+			auto next = levels.front();
+			for (const auto& [symbol, text] : system.rules)
+			{
+				next[symbol] = measure(text, levels.size() - 1);
+				largest = std::max(largest, next[symbol].radius);
+			}
+			levels.push_back(next);
+		}
+	}
+
+	std::vector<Line> visible(const Pen& start, const View& view, double detail) const
+	{
+		std::vector<Line> lines;
+		int work = 50000;
+		const auto follow = [&](const auto& self, const std::string& text, std::size_t level, const Pen& first) -> void
+		{
+			const auto visit = [&](char symbol, const Pen& pen, const Pen& next, Point middle, double radius)
+			{
+				const Point away = middle - view.center;
+				const double outside = std::max(std::abs(away.real()) - view.size.real() / 2,
+				                                std::abs(away.imag()) - view.size.imag() / 2);
+				if (--work < 0 || outside > radius || radius < detail / 50) return;
+
+				const bool grows = level > 0 && system.rules.contains(symbol);
+				if (grows && 2 * radius > detail)
+					self(self, system.rules.at(symbol), level - 1, pen);
+				else
+					lines.push_back(
+						{pen.position, next.position, grows ? 0 : pen.width, pen.pick(turtle.color, system.colors)});
+			};
+			walk(text, level, first, visit);
+		};
+		follow(follow, system.axiom, levels.size() - 1, start);
+		return work < 0 ? visible(start, view, 1.5 * detail) : lines;
+	}
+};
+
+int explore(const Turtle& turtle, const LSystem& system, const std::string& title)
+{
+	Explorer explorer{turtle, system};
+	explorer.grow();
+	Pen start{.heading = turtle.heading};
+	start.length = 1e4 / explorer.measure(system.axiom, explorer.levels.size() - 1).radius;
+	const Turtle whole{.lines = explorer.visible(start, {0, {1e5, 1e5}}, 50)};
+	const View home = fit(whole);
+
+	// Lines with a width never get finer, so the zoom ends when the longest is 1000 windows long.
+	double mostZoom = 1e9;
+	for (const Line& line : whole.lines)
+		if (line.width > 0) mostZoom = std::min(mostZoom, 1000 * home.size.real() / std::abs(line.to - line.from));
+	const double thinnest = mostZoom < 1e9 ? 1 : turtle.width;
+	start.width = turtle.width * home.size.real() / viewWidth;
+
+	const auto frame = [&](Painter& painter, const View& view, double, bool)
+	{
+		Turtle drawing;
+		if (painter.prepare(view, turtle.background))
+		{
+			const double pixel = 1 / painter.scale;
+			drawing.lines =
+				explorer.visible(start, {view.center, pixel * Point(painter.width, painter.height)}, 6 * pixel);
+			for (Line& line : drawing.lines)
+				line.width = std::max(line.width, thinnest * view.size.real() / viewWidth);
+			if (std::ranges::none_of(system.rules,
+			                         [](const auto& rule) { return std::ranges::count(rule.second, '\''); }))
+				fade(drawing, system.colors);
+		}
+		painter.add(drawing.lines);
+		return false;
+	};
+	return run(title, home, mostZoom, frame);
+}
+}

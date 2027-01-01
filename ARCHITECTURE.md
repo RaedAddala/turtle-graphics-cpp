@@ -8,10 +8,12 @@ include/turtle/    the headers for your programs
   Turtle.hpp         turtle::core
   LSystem.hpp        turtle::lsystem
   Player.hpp         turtle::player
+  Explorer.hpp       turtle::explorer
 src/
   turtle/            moves the turtle and stores its lines
   lsystem/           turns the text of an L-system into moves
   player/            shows the lines in a window, or saves them
+  explorer/          finds the lines of an L-system that a view needs
 examples/          one program per drawing
 docs/              the pictures of the README
 ```
@@ -22,13 +24,17 @@ docs/              the pictures of the README
 flowchart TD
     examples[examples, your program] --> lsystem[turtle::lsystem]
     examples --> player[turtle::player]
+    examples --> explorer[turtle::explorer]
+    explorer --> lsystem
+    explorer --> player
     lsystem --> core[turtle::core]
     player --> core
     player -.->|private| SDL3
 ```
 
 An arrow means "uses". `turtle::lsystem` and `turtle::player` don't know each other: they meet only in the `Turtle` of
-`turtle::core`. SDL3 is private to the player, so no public header includes it.
+`turtle::core`, and in `turtle::explorer`, which needs both. SDL3 is private to the player, so no public header includes
+it.
 
 This is what happens in a program such as [the dragon curve](examples/Dragon.cpp):
 
@@ -39,15 +45,15 @@ sequenceDiagram
     participant turtle as Turtle
     participant player as turtle::player
     program->>lsystem: draw(turtle, dragon, 7, 14)
-    lsystem->>turtle: forward, left, right ...
-    turtle->>turtle: adds to lines
+    lsystem->>turtle: adds to lines
     program->>turtle: fade(turtle, colors)
     program->>player: play(turtle, title, 8)
     player->>turtle: reads lines
     player-->>program: exit code, once the window is closed
 ```
 
-All the lines exist before the window opens. `play` only decides how many of them to show at a given time.
+All the lines exist before the window opens. `play` only decides how many of them to show at a given time. Only
+`explore` works out its lines while the window is open.
 
 Positions and lengths are in steps everywhere, with (0, 0) in the center and y pointing up. Only
 `turtle::player` knows pixels.
@@ -62,23 +68,21 @@ Positions and lengths are in steps everywhere, with (0, 0) in the center and y p
 | `Turtle` | The state of the pen, and `lines`, all its moves so far |
 | `fade` | Colors the finished lines from the first to the last |
 
-Every move ends in `goTo`, which adds the line: `forward` calls it directly and `circle` through many short `forward`s.
-Only `dot` adds its line itself, because it has no length.
+Every command that moves ends in `goTo`, which adds the line: `forward` calls it directly and `circle` through many
+short `forward`s. Only `dot` adds its line itself, because it has no length.
 
 ## `turtle::lsystem`
 
 | Component | Work |
 | --- | --- |
 | `LSystem` | The axiom, the rules and the settings of the symbols |
-| `draw` | Draws an L-system with a turtle |
+| `Pen` | What the symbols change: position, heading, length, width and color. `Pen::apply` does the action of a symbol |
+| `draw` | Adds the lines of an L-system to a turtle |
 
 `draw` works in two parts:
 
 1. It replaces every symbol that has a rule by its text, once per level.
-2. It reads the final text and does one action per symbol. `[` puts the state of the turtle on a stack and `]` takes it
-   back.
-
-A new symbol is one more line in the second part.
+2. It reads the final text and applies each symbol to a `Pen`. `[` puts the pen on a stack and `]` takes it back.
 
 ## `turtle::player`
 
@@ -106,7 +110,7 @@ flowchart LR
     run -->|S key| savePicture
 ```
 
-`run` doesn't know turtles. It can show anything that comes as a `Frame`.
+`run` doesn't know turtles. It can show anything that comes as a `Frame`, and `explore` brings its own.
 
 ### One turn of the loop
 
@@ -122,8 +126,8 @@ flowchart TD
     handle --> start
 ```
 
-While nothing moves, `run` waits and the program uses no processor time. A drawing is slow if painting it last
-took more than 10 ms. Its picture is stretched until the zoom has changed by a factor of 2 or the mouse has been still for 100 ms,
+While nothing moves, `run` waits and the program uses no processor time. A drawing is slow if painting it last took more
+than 10 ms. Its picture is stretched until the zoom has changed by a factor of 2 or the mouse has been still for 100 ms,
 and then it is painted again.
 
 ### How a frame is painted
@@ -141,19 +145,49 @@ one pixel wide, because SDL itself draws only thin, hard lines.
 
 `save` uses the same `Frame` without a window. It paints at twice the size in memory and then scales down.
 
+## `turtle::explorer`
+
+Each level multiplies the lines, so drawing enough levels for a deep zoom is impossible. But only a small part of them
+is in the window, and the others can be skipped without ever creating them.
+
+| Component | Work |
+| --- | --- |
+| `Part` | What one symbol grows into at one level: where it leaves the pen, and a circle around its lines |
+| `Explorer::grow` | Measures the `Part` of every symbol at every level, each from the level below |
+| `Explorer::visible` | Finds the lines for a view |
+| `explore` | Chooses the first view and the deepest zoom, and gives `run` a `Frame` that calls `visible` |
+
+`visible` starts with the axiom at the highest level and decides for each symbol:
+
+```mermaid
+flowchart TD
+    symbol[Symbol] --> outside{Is its circle outside the view?}
+    outside -->|yes| skip[Skip it]
+    outside -->|no| small{Is it smaller than 6 pixels, or without a rule?}
+    small -->|yes| line[Draw one line from its start to its end]
+    small -->|no| rule[Do the same for each symbol of its rule]
+    rule --> symbol
+```
+
+So the work depends on what the window shows, not on the zoom. There are two limits:
+
+- **Work:** it looks at 50,000 symbols at most. If they are not enough, it starts again with coarser lines.
+- **Zoom:** it ends at a billion, where `double` is still exact enough. A line that never gets finer, such as a trunk,
+  ends it once it is 1000 windows long.
+
 ## Where to add something
 
 | To add | Change |
 | --- | --- |
 | A drawing | A file in `examples/`, and its name in `CMakeLists.txt` |
 | A command for the turtle | `Turtle`, built on `goTo` |
-| A symbol | `draw` in `LSystem.cpp`, and the list in `LSystem.hpp` |
+| A symbol | `Pen::apply` in `LSystem.cpp`, and the list in `LSystem.hpp` |
 | A key or a mouse action | The event loop in `run` |
 | Another kind of picture in the window | A new `Frame` for `run` |
 
 ## Build and checks
 
-- `CMakeLists.txt` downloads SDL3, builds the three libraries, and adds the examples only if this is the main project.
+- `CMakeLists.txt` downloads SDL3, builds the four libraries, and adds the examples only if this is the main project.
   It turns off the parts of SDL that nothing here uses, such as `SDL_AUDIO`; to use one, take it off that list.
 - `CMakePresets.json` has two presets: `default`, and `sanitize`, which stops on memory errors and undefined behaviour.
 - `.github/workflows/ci.yml` first checks the layout, runs clang-tidy, the sanitizers and Valgrind, and uses the library
