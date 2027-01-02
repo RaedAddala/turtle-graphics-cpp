@@ -25,5 +25,6 @@ struct LSystem
 
 /// Draws an L-system with lines of this length.
 /// Every level multiplies the number of lines, so a high level can fill the memory.
-void draw(Turtle& turtle, const LSystem& system, double length, int level);
+/// Draws nothing and returns false if it needs more symbols than `most`.
+bool draw(Turtle& turtle, const LSystem& system, double length, int level, std::size_t most = std::string::npos);
 }

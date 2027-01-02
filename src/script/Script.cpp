@@ -1,3 +1,4 @@
+#include <turtle/LSystem.hpp>
 #include <turtle/Script.hpp>
 #include <algorithm>
 #include <cmath>
@@ -19,15 +20,77 @@ static double number(lua_State* lua, int input)
 	return value;
 }
 
-static Color color(lua_State* lua)
+static Color color(lua_State* lua, int first = 1)
 {
 	const auto shade = [&](int input) { return std::uint8_t(std::clamp(number(lua, input), 0.0, 255.0)); };
-	return {shade(1), shade(2), shade(3)};
+	return {shade(first), shade(first + 1), shade(first + 2)};
 }
 
 static int drawn(lua_State* lua)
 {
 	return turtleOf(lua).lines.size() > 1'000'000 ? luaL_error(lua, "the drawing has too many lines") : 0;
+}
+
+/// Reads a table such as {{255, 0, 0}, {0, 0, 255}} from the top of the stack.
+static std::vector<Color> colors(lua_State* lua)
+{
+	std::vector<Color> result;
+	for (lua_Integer i = 1; lua_geti(lua, -1, i) != LUA_TNIL; ++i)
+	{
+		bool valid = lua_istable(lua, -1);
+		for (int j = 1; valid && j <= 3; ++j)
+			valid = lua_geti(lua, -j, j) == LUA_TNUMBER;
+		if (!valid) luaL_error(lua, "a color needs three numbers, such as {255, 120, 0}");
+		result.push_back(color(lua, -3));
+		lua_pop(lua, 4);
+	}
+	lua_pop(lua, 1);
+	return result;
+}
+
+static int fadeLines(lua_State* lua)
+{
+	luaL_checktype(lua, 1, LUA_TTABLE);
+	lua_settop(lua, 1);
+	fade(turtleOf(lua), colors(lua));
+	return 0;
+}
+
+static int lsystem(lua_State* lua)
+{
+	luaL_checktype(lua, 1, LUA_TTABLE);
+	const auto has = [lua](const char* name, int type)
+	{
+		const int found = lua_getfield(lua, 1, name);
+		if (found != type && found != LUA_TNIL)
+			luaL_error(lua, "%s has to be a %s, not a %s", name, lua_typename(lua, type), lua_typename(lua, found));
+		return found == type;
+	};
+	const auto size = [&](const char* name, double usual)
+	{
+		const double value = has(name, LUA_TNUMBER) ? lua_tonumber(lua, -1) : usual;
+		return std::isfinite(value) ? value : luaL_error(lua, "%s is too large", name);
+	};
+
+	LSystem system;
+	system.angle = size("angle", 0);
+	system.shorter = size("shorter", system.shorter);
+	system.thinner = size("thinner", system.thinner);
+	if (has("axiom", LUA_TSTRING)) system.axiom = lua_tostring(lua, -1);
+	if (has("colors", LUA_TTABLE)) system.colors = colors(lua);
+	if (has("rules", LUA_TTABLE))
+		for (lua_pushnil(lua); lua_next(lua, -2); lua_pop(lua, 1))
+		{
+			if (lua_type(lua, -2) != LUA_TSTRING || lua_rawlen(lua, -2) != 1 || lua_type(lua, -1) != LUA_TSTRING)
+				luaL_error(lua, "a rule needs a symbol and a text, such as F = \"F+F\"");
+			system.rules[*lua_tostring(lua, -2)] = lua_tostring(lua, -1);
+		}
+	const double length = size("length", 10), level = size("level", 5);
+	if (level < 0 || level > 100) luaL_error(lua, "level has to be from 0 to 100");
+
+	const bool drew = draw(turtleOf(lua), system, length, int(level), 2'000'000);
+	if (!drew) luaL_error(lua, "the drawing has too many lines");
+	return drawn(lua);
 }
 
 static constexpr luaL_Reg commands[] = {
@@ -49,6 +112,8 @@ static constexpr luaL_Reg commands[] = {
 	{"hideturtle", [](lua_State* lua) { return turtleOf(lua).visible = false, 0; }},
 	{"showturtle", [](lua_State* lua) { return turtleOf(lua).visible = true, 0; }},
 	{"clear", [](lua_State* lua) { return turtleOf(lua).lines.clear(), 0; }},
+	{"fade", fadeLines},
+	{"lsystem", lsystem},
 	{},
 };
 
@@ -69,7 +134,11 @@ Script script(Turtle& turtle)
 std::string run(const Script& script, const std::string& code)
 {
 	lua_State* lua = script.get();
-	const auto stop = [](lua_State* running, lua_Debug*) { luaL_error(running, "this takes too long"); };
+	const auto stop = [](lua_State* running, lua_Debug*)
+	{
+		lua_sethook(running, lua_gethook(running), LUA_MASKCOUNT, 1); // or pcall could go on
+		luaL_error(running, "this takes too long");
+	};
 	lua_sethook(lua, stop, LUA_MASKCOUNT, 100'000'000);
 	const bool failed = luaL_loadbuffer(lua, code.data(), code.size(), "=input") || lua_pcall(lua, 0, 0, 0);
 	const char* problem = failed ? lua_tostring(lua, -1) : "";

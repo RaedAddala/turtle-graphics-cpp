@@ -1,7 +1,7 @@
 # The language
 
-The `turtle` program draws what you type. You write [Lua](https://www.lua.org/manual/5.5/), a small programming
-language, with the commands of Python's turtle.
+The `turtle` program and its [web page](https://raedaddala.github.io/turtle-graphics-cpp/) draw what you type.
+You write [Lua](https://www.lua.org/manual/5.5/), a small programming language, with the commands of Python's turtle.
 
 ```lua
 for i = 1, 4 do forward(100) right(90) end
@@ -34,6 +34,8 @@ drawing gets larger.
 | `hideturtle()` | `ht` | Hides the turtle |
 | `showturtle()` | `st` | Shows it again |
 | `clear()` | | Erases the lines; the turtle stays where it is |
+| `fade{{255, 0, 0}, {0, 0, 255}}` | | Colors all lines so far, from the first color at the start to the last at the end |
+| `lsystem{...}` | | Draws an [L-system](#l-systems) |
 
 You can write several commands on one line. Capital letters matter, and everything after `--` is a comment.
 `print` and the functions in `math`, such as `math.sin`, are there too. `math.random` gives the same numbers in every
@@ -85,25 +87,54 @@ end
 for i = 1, 3 do koch(400, 5) rt(120) end
 ```
 
+## L-systems
+
+An L-system describes a fractal as text: at every level, its rules replace symbols with more text. This is the dragon
+curve:
+
+```lua
+lsystem{axiom = "FX", rules = {X = "X+YF+", Y = "-FX-Y"}, angle = 90, length = 7, level = 12}
+```
+
+| Setting | Without it | |
+| --- | --- | --- |
+| `axiom` | nothing | The text at the start |
+| `rules` | none | What replaces a symbol at every level |
+| `angle` | 0 | How far `+` and `-` turn, in degrees |
+| `length` | 10 | The length of a line |
+| `level` | 5 | How often the rules are used; every level multiplies the lines |
+| `shorter`, `thinner` | 0.7 | What `@` does to the length, and `!` to the width |
+| `colors` | none | The colors that `'` goes through, such as `{{120, 110, 55}, {150, 235, 110}}` |
+
+The [README](https://github.com/RaedAddala/turtle-graphics-cpp/blob/master/README.md#l-systems) explains the symbols,
+and the scripts in [examples](examples) show more of them.
+
 ## The program
+
+These commands and keys are only in the program. The web page has buttons instead and starts a new drawing every time.
 
 | Command | |
 | --- | --- |
-| `undo()` | Takes back your last input |
-| `save("tree.png")` | Saves the drawing as a picture, `.png` or `.svg` |
-| `save("tree.lua")` | Saves what you typed |
-| `dofile("tree.lua")` | Runs a saved file; `turtle tree.lua` does the same when you start the program |
+| `undo()` | Takes back the last input that changed the drawing. Your functions stay |
+| `save("tree.png")` | Saves the drawing: `.png` and `.svg` are pictures, and `.gif` is an animation |
+| `save("tree.lua")` | Saves what you typed, except for inputs with `save`, with errors or taken back |
+| `dofile("tree.lua")` | Runs a file; `turtle tree.lua` does the same when you start the program |
 | `help()` | Lists the commands |
 
-An input without its `end` or closing bracket continues on the next line. Ctrl+D closes the program, like closing the
-window.
+Put `undo()` and `save` on a line of their own: the rest of that line is drawn, but never in a saved script. Define your
+functions in an input of their own too, because a saved script has nothing of an input that you took back. A script that
+the drawing runs can't be overwritten, so save under another name.
+
+An input without its `end` or closing bracket continues on the next line. Two empty lines give it up. Ctrl+D closes the
+program, like closing the window. In the window, the mouse and the keys work as in the
+[README](https://github.com/RaedAddala/turtle-graphics-cpp/blob/master/README.md#use).
 
 | Key | |
 | --- | --- |
 | Up, Down | Earlier inputs |
 | Tab | Completes a command |
 | Ctrl+R | Searches the earlier inputs |
-| Ctrl+C | Clears the line |
+| Ctrl+C | Clears the line; during a calculation, it closes the program |
 | F1 | Shows all keys |
 
 ## When something is wrong
@@ -117,4 +148,4 @@ The program shows a message with the line, and keeps what it drew until then. `u
 | `bad argument #1 to 'fd' (the number is too large)` | For example after dividing by 0 |
 | `stack overflow` | A function that uses itself has no `if` that stops it |
 | `this takes too long` | The code may never end |
-| `the drawing has too many lines` | More than a million; `undo()` or `clear()` helps |
+| `the drawing has too many lines` | More than a million, or an L-system with a high `level`; `undo()` or `clear()` helps |

@@ -8,8 +8,8 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
-[*.{cpp,hpp}]
+[*.{c,cpp,hpp}]
 indent_style = tab
 
-[*.yml]
+[*.{yml,html,lua}]
 indent_size = 2

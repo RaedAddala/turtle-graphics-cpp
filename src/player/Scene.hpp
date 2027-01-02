@@ -21,14 +21,14 @@ struct Scene
 /// Draws the lines one by one, but shows those before `first` at once.
 Scene animate(const Turtle& turtle, double seconds, std::size_t first = 0);
 
-/// Starts again after an SDL_EVENT_USER, so that the scene can change while the window is open.
+/// Shows another drawing in the open window, and draws its new lines at 2000 steps per second, for 8 seconds at most.
+void change(Scene& scene, Turtle& shown, const Turtle& turtle);
+
 int run(const std::string& title, const Scene& scene);
 
-/// Paints pictures of a scene without a window. The caller frees them.
-using Camera = std::function<SDL_Surface*(const View& view, double seconds, bool withTurtle)>;
-Camera camera(const Scene& scene, int width);
-
-bool validWidth(const std::string& file, int width);
+/// Saves an animation as GIF, and zooms in around (0, 0) until the picture is that many times larger.
+/// Returns the exit code for main.
+int saveGif(const Scene& scene, const std::string& file, double seconds, double zoom, int width);
 
 /// Also frees the picture.
 bool savePicture(SDL_Surface* picture, const std::string& file);

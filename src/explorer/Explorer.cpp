@@ -1,5 +1,5 @@
 #include "../lsystem/Pen.hpp"
-#include "Scene.hpp"
+#include "../player/Scene.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -97,7 +97,7 @@ struct Explorer
 	}
 };
 
-Scene explorerScene(const Turtle& turtle, const LSystem& system)
+static Scene explorerScene(const Turtle& turtle, const LSystem& system)
 {
 	Explorer explorer{turtle, system};
 	explorer.grow();
@@ -136,5 +136,11 @@ Scene explorerScene(const Turtle& turtle, const LSystem& system)
 int explore(const Turtle& turtle, const LSystem& system, const std::string& title)
 {
 	return run(title, explorerScene(turtle, system));
+}
+
+int fly(const Turtle& turtle, const LSystem& system, const std::string& file, double seconds, double zoom, int width)
+{
+	const Scene scene = explorerScene(turtle, system);
+	return saveGif(scene, file, seconds, std::max(1.0, std::min(zoom, scene.mostZoom)), width);
 }
 }

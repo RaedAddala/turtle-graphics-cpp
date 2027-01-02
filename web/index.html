@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Turtle</title>
+<style>
+  body { margin: 0; height: 100vh; display: flex; flex-wrap: wrap; background: #0c1226; color: #dde3f5; font: 16px system-ui }
+  #text { flex: 1 1 360px; display: flex; flex-direction: column; gap: 10px; padding: 16px; box-sizing: border-box }
+  #view { flex: 3 1 480px; min-height: 50vh; position: relative }
+  canvas { position: absolute; width: 100% !important; height: 100% !important } /* SDL sets its own on sharp screens */
+  textarea { flex: 1; min-height: 200px; padding: 10px; resize: none; font: 14px/1.5 monospace; tab-size: 2 }
+  textarea, button, select { background: #18213d; color: inherit; border: 1px solid #3a4670; border-radius: 6px }
+  button, select { padding: 8px 12px; font: inherit }
+  pre { margin: 0; height: 72px; overflow: auto; white-space: pre-wrap; color: #ffb38a }
+  a { color: #8ab4ff }
+</style>
+</head>
+<body>
+<div id="text">
+  <div>
+    <button id="draw" title="Ctrl+Enter">Draw</button>
+    <select id="examples"><option>Examples</option></select>
+    <button id="png">PNG</button>
+    <button id="svg">SVG</button>
+  </div>
+  <textarea id="code" spellcheck="false" autofocus>
+-- a star
+width(3)
+for i = 1, 5 do
+  fd(300) rt(144)
+end</textarea>
+  <pre id="output"></pre>
+  <div>
+    <a href="https://github.com/RaedAddala/turtle-graphics-cpp/blob/master/LANGUAGE.md">The language</a> ·
+    <a href="https://github.com/RaedAddala/turtle-graphics-cpp">Source</a>
+  </div>
+</div>
+<div id="view"><canvas id="canvas"></canvas></div>
+<script>
+const $ = id => document.getElementById(id);
+const print = text => $('output').textContent += text + '\n';
+
+function draw() {
+  $('output').textContent = '';
+  history.replaceState(null, '', '#' + encodeURIComponent($('code').value)); // a link to this drawing
+  print(Module.ccall('drawCode', 'string', ['string'], [$('code').value]));
+}
+
+function save(name) {
+  if (Module.ccall('saveFile', 'number', ['string'], [name])) return;
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([Module.FS.readFile(name)]));
+  link.download = name;
+  link.click();
+}
+
+for (const name of ['cantor', 'dragon', 'gosper', 'hilbert', 'koch', 'lakes', 'levy', 'plant', 'sierpinski', 'tree'])
+  $('examples').add(new Option(name));
+$('examples').onchange = async event => {
+  $('code').value = await (await fetch(`examples/${event.target.value}.lua`)).text();
+  event.target.selectedIndex = 0;
+  draw();
+};
+$('draw').onclick = draw;
+$('png').onclick = () => save('turtle.png');
+$('svg').onclick = () => save('turtle.svg');
+$('code').onkeydown = event => { if (event.key == 'Enter' && event.ctrlKey) draw(); };
+if (location.hash) $('code').value = decodeURIComponent(location.hash.slice(1));
+
+var Module = { canvas: $('canvas'), print, onRuntimeInitialized: () => setTimeout(draw) };
+</script>
+<script src="web.js"></script>
+</body>
+</html>

@@ -31,14 +31,17 @@ Color Pen::pick(Color first, const std::vector<Color>& others) const
 	return colorChanges == 0 || others.empty() ? first : others[std::min(colorChanges, others.size()) - 1];
 }
 
-void draw(Turtle& turtle, const LSystem& system, double length, int level)
+bool draw(Turtle& turtle, const LSystem& system, double length, int level, std::size_t most)
 {
 	std::string text = system.axiom;
 	for (; level > 0; --level)
 	{
 		std::string next;
 		for (char symbol : text)
+		{
 			next += system.rules.contains(symbol) ? system.rules.at(symbol) : std::string(1, symbol);
+			if (next.size() > most) return false;
+		}
 		text.swap(next);
 	}
 
@@ -56,5 +59,6 @@ void draw(Turtle& turtle, const LSystem& system, double length, int level)
 	turtle.heading = pen.heading;
 	turtle.width = pen.width;
 	turtle.color = pen.pick(turtle.color, system.colors);
+	return true;
 }
 }

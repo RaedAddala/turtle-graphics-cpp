@@ -101,12 +101,11 @@ void Painter::draw(std::span<const Line> lines) const
 		const int sides = 2 + int(2 * std::sqrt(radius));
 		const int count = 2 * (sides + 1), first = int(corners.size());
 		const Point ahead = line.to == line.from ? 1 : (line.to - line.from) / std::abs(line.to - line.from);
+		const Point turn = std::polar(1.0, std::numbers::pi / sides);
+		Point outwards = ahead * Point(0, -1);
 		for (int i = 0; i < count; ++i)
 		{
-			const bool atEnd = i <= sides;
-			const double halfTurns = double(atEnd ? i : i - 1) / sides - 0.5;
-			const Point outwards = ahead * std::polar(1.0, halfTurns * std::numbers::pi);
-			const Point middle = ((atEnd ? line.to : line.from) - view.center) * scale;
+			const Point middle = ((i <= sides ? line.to : line.from) - view.center) * scale;
 			for (float alpha : {1.0f, 0.0f})
 			{
 				const Point corner = middle + std::max(radius + 0.5 - alpha, 0.0) * outwards;
@@ -118,6 +117,7 @@ void Painter::draw(std::span<const Line> lines) const
 			const int inner = first + 2 * i, next = first + 2 * ((i + 1) % count);
 			if (i > 1) triangles.insert(triangles.end(), {first, inner - 2, inner});
 			triangles.insert(triangles.end(), {inner, inner + 1, next, inner + 1, next, next + 1});
+			if (i != sides) outwards *= turn;
 		}
 	}
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);

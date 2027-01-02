@@ -6,6 +6,10 @@ on:
     tags: ['v*']
   pull_request:
 
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -30,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Check the layout
-        run: clang-format --dry-run --Werror include/*/* src/*/* examples/*
+        run: clang-format --dry-run --Werror include/*/* src/*/* app/* web/*.cpp examples/*.cpp
 
       - name: Build
         run: |
@@ -40,12 +44,13 @@ jobs:
           done
 
       - name: Look for bugs and slow code
-        run: clang-tidy -p build --quiet src/*/*.cpp examples/*.cpp
+        run: clang-tidy -p build --quiet src/*/*.cpp app/*.cpp examples/*.cpp
 
       - name: Run with sanitizers
         run: |
           timeout --preserve-status 10 build-sanitize/snowflake
-          timeout --preserve-status 10 build-sanitize/plant
+          echo 'save("plant.png") undo()' | timeout 20 build-sanitize/turtle examples/plant.lua
+          test -s plant.png
 
       - name: Run with at most 2 seconds of processor time
         run: |
@@ -85,11 +90,6 @@ jobs:
           sudo apt-get install -y valgrind
           timeout --preserve-status 20 valgrind --error-exitcode=1 --leak-check=full \
             --errors-for-leak-kinds=definite build/snowflake
-
-      - name: Show where the time goes
-        run: |
-          timeout --preserve-status 20 valgrind --tool=callgrind --callgrind-out-file=profile build/snowflake
-          (echo '```'; callgrind_annotate --threshold=90 profile; echo '```') >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: ${{ matrix.name }}
@@ -145,10 +145,12 @@ jobs:
 
       - name: Start the packaged program
         if: matrix.name != 'linux-armhf'
+        timeout-minutes: 2
+        env:
+          START: ${{ matrix.debian && 'xvfb-run -a' || '' }}
         run: |
-          ${{ matrix.debian && 'xvfb-run -a' || '' }} $PACKAGE/snowflake &
-          sleep 5
-          kill $!
+          echo 'save("tree.png")' | $START $PACKAGE/turtle $PACKAGE/examples/tree.lua
+          test -s tree.png
 
       - uses: actions/upload-artifact@v7
         if: matrix.name != 'windows-mingw'
@@ -156,6 +158,37 @@ jobs:
           path: ${{ env.PACKAGE }}.zip
           archive: false
           if-no-files-found: error
+
+  web:
+    name: Web page
+    if: github.ref == 'refs/heads/master'
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 7.0.5
+
+      - name: Build
+        run: |
+          emcmake cmake --preset default
+          cmake --build --preset default
+          cmake --install build --prefix site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: publish
+        uses: actions/deploy-pages@v5
 
   release:
     name: Release

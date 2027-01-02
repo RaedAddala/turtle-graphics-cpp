@@ -17,4 +17,7 @@ int play(const Turtle& turtle, const std::string& title, double seconds);
 /// SVG stays sharp at any size. The width is in pixels, from 16 to 16384,
 /// and the picture has the shape of the window. Returns the exit code for main.
 int save(const Turtle& turtle, const std::string& file, int width = 1280);
+
+/// Saves the turtle drawing its lines one by one, as an animated GIF file. The width is that of save().
+int record(const Turtle& turtle, const std::string& file, double seconds, int width = 640);
 }

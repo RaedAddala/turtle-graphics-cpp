@@ -26,6 +26,7 @@ struct Line
 	Color color;
 	bool penDown = true;
 	double heading = 0;
+	bool operator==(const Line&) const = default;
 };
 
 /// Moves over the window and remembers the lines it draws. show() and play() display them.
@@ -61,6 +62,8 @@ struct Turtle
 
 	/// Draws a filled circle around its position, even with the pen up. The size is the diameter.
 	void dot(double size);
+
+	bool operator==(const Turtle&) const = default;
 };
 
 /// Colors the lines drawn so far, from the first color at the start to the last at the end.

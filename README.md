@@ -5,13 +5,35 @@
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)
 ![SDL3](https://img.shields.io/badge/SDL-3-blue)
 
-A small turtle graphics library in C++20 and [SDL3](https://www.libsdl.org/), modelled on
-[Python's turtle](https://docs.python.org/3/library/turtle.html). You move a turtle, and it draws a line behind it.
+Turtle graphics in C++20 and [SDL3](https://www.libsdl.org/), modelled on
+[Python's turtle](https://docs.python.org/3/library/turtle.html). You move a turtle, and it draws a line behind it: by
+typing commands in the terminal, or from your own C++ program.
 
 <p>
   <img src="docs/drawing.png" width="49%" alt="The turtle drawing the fourth arm of a snowflake">
   <img src="docs/snowflake.png" width="49%" alt="The finished snowflake">
 </p>
+
+## The turtle program
+
+Start `turtle` and type. The window draws along:
+
+```lua
+turtle> for i = 1, 5 do forward(200) right(144) end
+turtle> color(250, 110, 80) circle(60)
+turtle> undo()
+turtle> save("star.png")
+```
+
+The commands are written in [Lua](https://www.lua.org/), a small programming language. `help()` lists them, and
+[LANGUAGE.md](LANGUAGE.md) explains everything. `turtle examples/tree.lua` draws one of the [examples](#l-systems).
+
+The [releases](https://github.com/RaedAddala/turtle-graphics-cpp/releases) have the program for Windows, Linux and
+macOS, together with the example scripts. You can also
+[draw in the browser](https://raedaddala.github.io/turtle-graphics-cpp/), where the address of the page is a link to your
+drawing.
+
+## The library
 
 ```cpp
 #include <turtle/LSystem.hpp>
@@ -33,12 +55,9 @@ snowflake with turtle commands alone.
 
 ## Build
 
-The [releases](https://github.com/RaedAddala/turtle-graphics-cpp/releases) have the finished examples for Windows, Linux
-and macOS. To build them yourself, read on.
-
 You need [CMake](https://cmake.org/download/) 3.28 or newer, [Ninja](https://ninja-build.org/),
-[Git](https://git-scm.com/) and a C++20 compiler. CMake downloads SDL3 and links it statically, so there is nothing else
-to install on Windows.
+[Git](https://git-scm.com/) and a C++20 compiler. CMake downloads SDL3 and the other libraries and links them
+statically, so there is nothing else to install on Windows.
 
 On Ubuntu 24.04 or Debian 13:
 
@@ -52,7 +71,7 @@ Then, on every system:
 ```sh
 cmake --preset default
 cmake --build --preset default
-./build/snowflake
+./build/turtle
 ```
 
 With Visual C++, run these in the x64 Native Tools Command Prompt. [GitHub Actions](.github/workflows/ci.yml) builds
@@ -113,7 +132,7 @@ text. The turtle then follows the result:
 
 Any other letter does nothing by itself; it only helps to build the rules. `draw(turtle, system, length, level)`, from
 `turtle/LSystem.hpp`, draws the fractal with lines of that length. `shorter`, `thinner` and
-`colors` belong to the system, like its angle; [the tree](examples/Tree.cpp) uses all three.
+`colors` belong to the system, like its angle; [the tree](examples/tree.lua) uses all three.
 
 `explore(turtle, system, title)`, from `turtle/Explorer.hpp`, needs no length or level: it shows the whole fractal and
 adds detail while you zoom in, up to a billion times. [This example](examples/Explore.cpp) explores the Lévy curve.
@@ -122,78 +141,65 @@ Lines that never get finer, like the trunk of the tree, end the zoom earlier.
 ### Animations
 
 <p>
-  <img src="docs/drawing.webp" width="49%" alt="The turtle drawing the dragon curve">
-  <img src="docs/flight.webp" width="49%" alt="A flight into the Koch snowflake, until it is a million times larger">
+  <img src="docs/drawing.gif" width="49%" alt="The turtle drawing the dragon curve">
+  <img src="docs/flight.gif" width="49%" alt="A flight into the Koch snowflake, until it is a million times larger">
 </p>
 
-Both functions are in `turtle/Recorder.hpp` and save an animated `.webp` or `.gif` file without opening a window.
-[examples/Record.cpp](examples/Record.cpp) made the two above.
+Two functions save an animated GIF file without opening a window. [examples/Record.cpp](examples/Record.cpp) made the
+two above.
 
-| Function | |
-| --- | --- |
-| `record(turtle, file, seconds, width = 640)` | Saves the turtle drawing its lines, like `play` |
-| `fly(turtle, system, file, seconds, zoom, width = 640)` | Flies into the start of an L-system, until it is `zoom` times larger |
+| Function | Header | |
+| --- | --- | --- |
+| `record(turtle, file, seconds, width = 640)` | `turtle/Player.hpp` | Saves the turtle drawing its lines, like `play` |
+| `fly(turtle, system, file, seconds, zoom, width = 640)` | `turtle/Explorer.hpp` | Flies into the start of an L-system, until it is `zoom` times larger |
 
 <p>
-  <img src="docs/koch.png" width="32%" alt="Six Koch snowflakes inside each other">
-  <img src="docs/dragon.png" width="32%" alt="The dragon curve">
-  <img src="docs/sierpinski.png" width="32%" alt="The Sierpiński triangle">
-  <img src="docs/hilbert.png" width="32%" alt="The Hilbert curve">
-  <img src="docs/plant.png" width="32%" alt="A plant with branches">
-  <img src="docs/cantor.png" width="32%" alt="The first six levels of the Cantor set">
-  <img src="docs/tree.png" width="32%" alt="A tree that gets thinner and greener towards its twigs">
-  <img src="docs/gosper.png" width="32%" alt="The Gosper curve">
-  <img src="docs/levy.png" width="32%" alt="The Lévy curve">
-  <img src="docs/lakes.png" width="32%" alt="Square islands and lakes of several sizes">
+  <a href="examples/koch.lua"><img src="docs/koch.png" width="32%" alt="Six Koch snowflakes inside each other"></a>
+  <a href="examples/dragon.lua"><img src="docs/dragon.png" width="32%" alt="The dragon curve"></a>
+  <a href="examples/sierpinski.lua"><img src="docs/sierpinski.png" width="32%" alt="The Sierpiński triangle"></a>
+  <a href="examples/hilbert.lua"><img src="docs/hilbert.png" width="32%" alt="The Hilbert curve"></a>
+  <a href="examples/plant.lua"><img src="docs/plant.png" width="32%" alt="A plant with branches"></a>
+  <a href="examples/cantor.lua"><img src="docs/cantor.png" width="32%" alt="The first six levels of the Cantor set"></a>
+  <a href="examples/tree.lua"><img src="docs/tree.png" width="32%" alt="A tree that gets thinner and greener towards its twigs"></a>
+  <a href="examples/gosper.lua"><img src="docs/gosper.png" width="32%" alt="The Gosper curve"></a>
+  <a href="examples/levy.lua"><img src="docs/levy.png" width="32%" alt="The Lévy curve"></a>
+  <a href="examples/lakes.lua"><img src="docs/lakes.png" width="32%" alt="Square islands and lakes of several sizes"></a>
 </p>
 
-| Example | Axiom | Rules | Angle |
-| --- | --- | --- | --- |
-| [Koch snowflake](examples/Koch.cpp) | `F--F--F` | `F → F+F--F+F` | 60° |
-| [Dragon curve](examples/Dragon.cpp) | `FX` | `X → X+YF+`, `Y → -FX-Y` | 90° |
-| [Sierpiński triangle](examples/Sierpinski.cpp) | `YF` | `X → YF+XF+Y`, `Y → XF-YF-X` | 60° |
-| [Hilbert curve](examples/Hilbert.cpp) | `X` | `X → +YF-XFX-FY+`, `Y → -XF+YFY+FX-` | 90° |
-| [Plant](examples/Plant.cpp) | `X` | `X → F+[['!X]-'!X]-F[-F'!X]+'!X`, `F → FF` | 25° |
-| [Cantor set](examples/Cantor.cpp) | `F` | `F → FGF`, `G → GGG` | |
-| [Tree](examples/Tree.cpp) | `X` | `X → F[+@!'X][-@!'X]` | 28° |
-| [Gosper curve](examples/Gosper.cpp) | `FX` | `X → X+YF++YF-FX--FXFX-YF+`, `Y → -FX+YFYF++YF+FX--FX-Y` | 60° |
-| [Lévy curve](examples/Levy.cpp) | `F` | `F → +F--F+` | 45° |
-| [Islands and lakes](examples/Lakes.cpp) | `F+F+F+F` | `F → F+G-FF+F+FF+FG+FF-G+FF-F-FF-FG-FFF`, `G → GGGGGG` | 90° |
-
-To learn more, watch [The Coding Train's video](https://www.youtube.com/watch?v=f6ra024-ASY) or read
+Each picture links to its script. To learn more, watch
+[The Coding Train's video](https://www.youtube.com/watch?v=f6ra024-ASY) or read
 [The Algorithmic Beauty of Plants](http://algorithmicbotany.org/papers/abop/abop.pdf).
 
 ### Your own drawings
 
-Put the drawing in `examples/` and add its name to the list in `CMakeLists.txt`. The program gets the same name in
-lowercase.
-
-To draw from your own CMake project, add this to its `CMakeLists.txt`:
+A `.lua` file needs nothing else: `turtle drawing.lua` draws it. To draw from your own CMake project in C++, add this to
+its `CMakeLists.txt`:
 
 ```cmake
 include(FetchContent)
 FetchContent_Declare(turtle-graphics
     GIT_REPOSITORY https://github.com/RaedAddala/turtle-graphics-cpp.git
-    GIT_TAG v2.0)
+    GIT_TAG v2.4
+    GIT_SHALLOW ON
+    EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(turtle-graphics)
 target_link_libraries(my_program PRIVATE turtle::lsystem turtle::player)
 ```
 
-For `turtle::recorder`, add `set(TURTLE_RECORDER ON)` before `FetchContent_MakeAvailable`. It also downloads
-[SDL_image](https://github.com/libsdl-org/SDL_image).
-
 ## Code
 
 The headers for your programs are in `include/turtle/`. Each folder in `src/` is a library that sees only the ones it
-uses. [ARCHITECTURE.md](ARCHITECTURE.md) explains how they work.
+uses. `app/` is the `turtle` program, which reads the terminal with [isocline](https://github.com/daanx/isocline), and
+`web/` is the page for the browser, built with [Emscripten](https://emscripten.org/).
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how they work.
 
 | Library | Work | Uses |
 | --- | --- | --- |
 | `turtle::core` | Moves the turtle and stores its lines | |
 | `turtle::lsystem` | Draws fractals from L-systems | `turtle::core` |
-| `turtle::player` | Opens the window, paints the lines and animates them | `turtle::core`, SDL3 |
+| `turtle::script` | Moves the turtle with Lua code | `turtle::lsystem`, Lua |
+| `turtle::player` | Opens the window, paints the lines, animates them and saves pictures | `turtle::core`, SDL3, msf_gif |
 | `turtle::explorer` | Adds detail to L-systems while you zoom | `turtle::lsystem`, `turtle::player` |
-| `turtle::recorder` | Saves animations | `turtle::explorer`, `turtle::player`, SDL3, SDL_image |
 
 For a debug build that stops on memory errors and undefined behaviour, use the `sanitize` preset (GCC or Clang).
 

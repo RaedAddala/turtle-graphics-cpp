@@ -7,16 +7,18 @@ from. Everything else follows from this.
 include/turtle/    the headers for your programs
   Turtle.hpp         turtle::core
   LSystem.hpp        turtle::lsystem
+  Script.hpp         turtle::script
   Player.hpp         turtle::player
   Explorer.hpp       turtle::explorer
-  Recorder.hpp       turtle::recorder
 src/
   turtle/            moves the turtle and stores its lines
   lsystem/           turns the text of an L-system into moves
+  script/            runs Lua code that moves a turtle
   player/            shows the lines in a window, or saves them
   explorer/          finds the lines of an L-system that a view needs
-  recorder/          saves animations
-examples/          one program per drawing
+app/               the turtle program, which reads Lua from the terminal
+web/               the same for the browser, with a text field
+examples/          drawings as Lua scripts, and some as C++ programs
 docs/              the pictures of the README
 ```
 
@@ -24,7 +26,14 @@ docs/              the pictures of the README
 
 ```mermaid
 flowchart TD
-    examples[examples, your program] --> lsystem[turtle::lsystem]
+    app[the turtle program] --> script[turtle::script]
+    app --> player
+    app -.-> isocline
+    web[the web page] --> script
+    web --> player
+    script --> lsystem
+    script -.->|private| Lua
+    examples[C++ examples, your program] --> lsystem[turtle::lsystem]
     examples --> player[turtle::player]
     examples --> explorer[turtle::explorer]
     explorer --> lsystem
@@ -32,17 +41,14 @@ flowchart TD
     lsystem --> core[turtle::core]
     player --> core
     player -.->|private| SDL3
-    examples --> recorder[turtle::recorder]
-    recorder --> explorer
-    recorder --> player
-    recorder -.->|private| SDL_image
+    player -.->|private| msf_gif
 ```
 
 An arrow means "uses". `turtle::lsystem` and `turtle::player` don't know each other: they meet only in the `Turtle` of
-`turtle::core`, and in `turtle::explorer`, which needs both. SDL3 is private to the player, so no public header includes
-it.
+`turtle::core`, and in `turtle::explorer`, which needs both. SDL3 and msf_gif, which writes GIF files, are private to
+the player, so no public header includes them.
 
-This is what happens in a program such as [the dragon curve](examples/Dragon.cpp):
+This is what happens in the program from the [README](README.md#the-library):
 
 ```mermaid
 sequenceDiagram
@@ -58,52 +64,47 @@ sequenceDiagram
     player-->>program: exit code, once the window is closed
 ```
 
-All the lines exist before the window opens. `play` only decides how many of them to show at a given time. Only
-`explore` works out its lines while the window is open.
+All the lines exist before the window opens. `play` only decides how many of them to show at a given time. Two programs
+are different: `explore` works out its lines while the window is open, and [`turtle`](#the-turtle-program) adds more.
 
-Positions and lengths are in steps everywhere, with (0, 0) in the center and y pointing up. Only
-`turtle::player` knows pixels.
+Positions and lengths are in steps, with (0, 0) in the center and y pointing up. Only `turtle::player` and
+`turtle::explorer` know pixels.
 
 ## `turtle::core`
 
-| Component | Work |
-| --- | --- |
-| `Point` | A position, as `std::complex<double>`: adding moves it and multiplying turns it |
-| `Color`, `mix` | A color, and the blend of two |
-| `Line` | One move, with the width, color and heading it had. Moves with the pen up are kept too, with `penDown = false` |
-| `Turtle` | The state of the pen, and `lines`, all its moves so far |
-| `fade` | Colors the finished lines from the first to the last |
+A `Point` is a `std::complex<double>`: adding moves it and multiplying turns it. A `Line` keeps the width, color and
+heading it was drawn with. Moves with the pen up are kept too, with `penDown = false`.
 
 Every command that moves ends in `goTo`, which adds the line: `forward` calls it directly and `circle` through many
 short `forward`s. Only `dot` adds its line itself, because it has no length.
 
 ## `turtle::lsystem`
 
-| Component | Work |
-| --- | --- |
-| `LSystem` | The axiom, the rules and the settings of the symbols |
-| `Pen` | What the symbols change: position, heading, length, width and color. `Pen::apply` does the action of a symbol |
-| `draw` | Adds the lines of an L-system to a turtle |
+A `Pen` holds what the symbols change: position, heading, length, width and color. `Pen::apply` does the action of a
+symbol, here and in `turtle::explorer`.
 
 `draw` works in two parts:
 
 1. It replaces every symbol that has a rule by its text, once per level.
 2. It reads the final text and applies each symbol to a `Pen`. `[` puts the pen on a stack and `]` takes it back.
 
+## `turtle::script`
+
+Each command is a small C++ function in the table `commands`, which calls the `Turtle`. Code can't hang or fill the
+memory with lines: it stops after 100 million steps of Lua, or a million lines. Lua is compiled as C++, so that an error
+in a script is an exception and cleans up like one.
+
 ## `turtle::player`
 
-| Component | File | Work |
-| --- | --- | --- |
-| `show`, `play`, `save` | `Player.cpp` | The public functions |
-| `animate` | `Player.cpp` | Makes the `Scene` of a turtle: which lines are visible at a given time |
-| `camera` | `Player.cpp` | Paints pictures of a `Scene` in memory, for `save` and the recorder |
-| `saveSvg` | `Player.cpp` | Writes the lines as text, without `Painter` |
-| `Frame` | `Window.hpp` | A function that paints one view at one moment, and returns whether the picture still changes |
-| `run` | `Window.cpp` | Opens the window, calls the `Frame` and handles the mouse and the keys |
-| `savePicture` | `Window.cpp` | Writes a PNG file |
-| `Scene` | `Window.hpp` | The first view, the deepest zoom and the `Frame` |
-| `View`, `fit` | `Painter.hpp` | The part of the drawing that the window shows, and the first one |
-| `Painter` | `Painter.cpp` | Turns lines into triangles for SDL |
+| File | Work |
+| --- | --- |
+| `Player.cpp` | `show` and `play`; `animate` makes the `Scene` of a turtle, and `change` shows another one in the open window |
+| `Window.cpp` | `run` opens the window for a `Scene` and handles the mouse and the keys |
+| `Painter.cpp` | `Painter` turns lines into triangles for SDL, and `fit` finds the first view |
+| `Save.cpp` | `save` and `record`; `camera` paints a `Scene` in memory |
+
+A `Scene` has the first view, the deepest zoom and a `Frame`, a function that paints one view at one moment and returns
+whether the picture still changes.
 
 ```mermaid
 flowchart LR
@@ -115,6 +116,8 @@ flowchart LR
     run -->|calls| Frame
     Frame --> Painter
     run -->|stretch| Painter
+    record --> animate
+    record --> saveGif
     save --> savePicture
     run -->|S key| savePicture
 ```
@@ -152,20 +155,17 @@ only its new lines, however long the drawing is:
 `draw` skips the lines outside the view. It makes each of the others from triangles, with round ends and a soft edge
 one pixel wide, because SDL itself draws only thin, hard lines.
 
-`camera` uses the same `Frame` without a window. It paints at twice the size in memory and then scales down.
+`camera` uses the same `Frame` without a window. It paints at twice the size in memory and then scales down. For an
+animation, `saveGif` lets it paint 25 pictures per second.
 
 ## `turtle::explorer`
 
 Each level multiplies the lines, so drawing enough levels for a deep zoom is impossible. But only a small part of them
 is in the window, and the others can be skipped without ever creating them.
 
-| Component | Work |
-| --- | --- |
-| `Part` | What one symbol grows into at one level: where it leaves the pen, and a circle around its lines |
-| `Explorer::grow` | Measures the `Part` of every symbol at every level, each from the level below |
-| `Explorer::visible` | Finds the lines for a view |
-| `explorerScene` | Chooses the first view and the deepest zoom, with a `Frame` that calls `visible` |
-| `explore` | Gives that scene to `run` |
+`grow` measures what every symbol becomes at every level: where it leaves the pen, and a circle around its lines.
+`visible` finds the lines for a view. `explore` shows them with `run`, and `fly` saves them with `saveGif`, with a view
+that shrinks towards the start at (0, 0).
 
 `visible` starts with the axiom at the highest level and decides for each symbol:
 
@@ -185,34 +185,48 @@ So the work depends on what the window shows, not on the zoom. There are two lim
 - **Zoom:** it ends at a billion, where `double` is still exact enough. A line that never gets finer, such as a trunk,
   ends it once it is 1000 windows long.
 
-## `turtle::recorder`
+## The turtle program
 
-A window and a recording show the same `Scene`. `animate` makes one for a turtle and `explorerScene` one for an
-L-system. `run` shows it in a window; the recorder lets `camera` paint it 25 times per second of the animation, and
-gives each picture to SDL_image.
+`app/Main.cpp` has two threads, because both the window and the terminal wait for the user:
 
-| Component | Work |
-| --- | --- |
-| `record` | Saves the scene of a turtle with a fixed view |
-| `fly` | Saves the scene of an L-system, with a view that shrinks towards its start at (0, 0) |
+```mermaid
+sequenceDiagram
+    participant terminal as terminal thread
+    participant window as first thread
+    terminal->>terminal: reads a line with isocline
+    terminal->>terminal: run(lua, code) moves its own turtle
+    terminal->>window: onFirstThread: copy the turtle, new Scene
+    window->>window: run starts again and animates the new lines
+```
 
-It is a library of its own because of SDL_image: with the CMake option `TURTLE_RECORDER` off, nothing is downloaded.
+The threads share no turtle: the window only ever shows its copy, and the terminal waits while it is made. `undo` takes
+the turtle from a list of copies, one from before each change, up to 5 million lines in total.
+
+`app/isocline.c` includes the code of isocline, with a few changes for pasted text and very narrow terminals.
+
+## The web page
+
+`web/Main.cpp` runs the same window in the browser, without threads: the button of `web/index.html` calls `drawCode`
+while `run` waits for an event. A page can't really wait, so Emscripten's Asyncify pauses `run` and gives the browser
+its turn. Therefore the player needs no changes for the web.
 
 ## Where to add something
 
 | To add | Change |
 | --- | --- |
-| A drawing | A file in `examples/`, and its name in `CMakeLists.txt` |
-| A command for the turtle | `Turtle`, built on `goTo` |
+| A drawing | A `.lua` file in `examples/`, and its name in `web/index.html`; a C++ program needs its name in `CMakeLists.txt` |
+| A command for the turtle | `Turtle`, built on `goTo`, and the table in `Script.cpp` |
+| A command for the program | The table in `app/Main.cpp` |
 | A symbol | `Pen::apply` in `LSystem.cpp`, and the list in `LSystem.hpp` |
-| A key or a mouse action | The event loop in `run` |
+| A key or a mouse action | The event loop in `run`, or `look` |
 | Another kind of picture in the window | A new `Scene` for `run` |
 
 ## Build and checks
 
-- `CMakeLists.txt` downloads SDL3 and SDL_image, builds the five libraries, and adds the examples only if this is the
-  main project. It turns off the parts of SDL that nothing here uses, such as `SDL_AUDIO`; to use one, take it off that
-  list.
+- `CMakeLists.txt` downloads SDL3, Lua and msf_gif and builds the five libraries. Only if this is the main project, it
+  adds the program, with isocline, and the examples, or the web page if Emscripten builds it. It turns off the parts of
+  SDL that nothing here uses, such as `SDL_AUDIO`; to use one, take it off that list.
 - `CMakePresets.json` has two presets: `default`, and `sanitize`, which stops on memory errors and undefined behaviour.
 - `.github/workflows/ci.yml` first checks the layout, runs clang-tidy, the sanitizers and Valgrind, and uses the library
-  from another project. Then it builds and packages the examples for every system. A tag `v*` also makes a release.
+  from another project. Then it builds and packages the programs for every system, and publishes the web page on GitHub
+  Pages. A tag `v*` also makes a release.
