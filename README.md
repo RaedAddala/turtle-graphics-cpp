@@ -6,13 +6,13 @@
 ![SDL3](https://img.shields.io/badge/SDL-3-blue)
 
 Turtle graphics in C++20 and [SDL3](https://www.libsdl.org/), modelled on
-[Python's turtle](https://docs.python.org/3/library/turtle.html). You move a turtle, and it draws a line behind it: by
-typing commands in the terminal, or from your own C++ program.
+[Python's turtle](https://docs.python.org/3/library/turtle.html). You move a turtle, and it draws a line behind it: in the
+browser, in the terminal or from your own C++ program.
 
-<p>
-  <img src="docs/drawing.png" width="49%" alt="The turtle drawing the fourth arm of a snowflake">
-  <img src="docs/snowflake.png" width="49%" alt="The finished snowflake">
-</p>
+**[Draw in the browser](https://raedaddala.github.io/turtle-graphics-cpp/)**, without installing anything. The address of
+the page is a link to your drawing.
+
+<a href="https://raedaddala.github.io/turtle-graphics-cpp/"><img src="docs/page.png" alt="The web page: the code of the dragon curve, its drawing and the other examples"></a>
 
 ## The turtle program
 
@@ -26,12 +26,17 @@ turtle> save("star.png")
 ```
 
 The commands are written in [Lua](https://www.lua.org/), a small programming language. `help()` lists them, and
-[LANGUAGE.md](LANGUAGE.md) explains everything. `turtle examples/tree.lua` draws one of the [examples](#l-systems).
+[LANGUAGE.md](LANGUAGE.md) explains everything. `turtle examples/snowflake.lua` draws one of the [examples](#l-systems):
+
+<p>
+  <img src="docs/drawing.png" width="49%" alt="The turtle drawing the fourth arm of a snowflake">
+  <img src="docs/snowflake.png" width="49%" alt="The finished snowflake">
+</p>
 
 The [releases](https://github.com/RaedAddala/turtle-graphics-cpp/releases) have the program for Windows, Linux and
-macOS, together with the example scripts. You can also
-[draw in the browser](https://raedaddala.github.io/turtle-graphics-cpp/), where the address of the page is a link to your
-drawing.
+macOS, together with the example scripts. It isn't signed, so your system may block the first start. On Windows, choose
+"More info" and then "Run anyway". On macOS, [allow it](https://support.apple.com/en-us/102445) in the settings under
+Privacy & Security, with "Open Anyway".
 
 ## The library
 
@@ -102,7 +107,7 @@ width, it is 1280 pixels wide. With a name like `drawing.svg`, it saves an SVG, 
 
 | Key or mouse | |
 | --- | --- |
-| Wheel | Zooms in up to 1000 times, and out again |
+| Wheel, or two fingers in the browser | Zooms in up to 1000 times, and out again |
 | Drag | Moves the drawing |
 | Double-click | Zooms in |
 | Esc | Closes the window |

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <meta name="description" content="Draw fractals and turtle graphics in the browser with a few lines of Lua">
+<meta property="og:title" content="Turtle: draw with a few lines of Lua">
+<meta property="og:description" content="Fractals and turtle graphics in the browser">
+<meta property="og:image" content="https://raedaddala.github.io/turtle-graphics-cpp/examples/dragon.png">
+<meta name="twitter:card" content="summary_large_image">
 <title>Turtle</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 26 26'><path d='M24 11 3 2l5 9-5 9z' fill='%230b6e4f'/></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -145,6 +149,14 @@ $('link').onclick = async () => {
   $('link').textContent = 'Copied';
   setTimeout(() => $('link').textContent = 'Copy link', 2000);
 };
+
+let apart = 0; // SDL follows the first finger like a mouse, so a second one only has to turn the wheel
+for (const type of ['touchstart', 'touchmove', 'touchend'])
+  $('canvas').addEventListener(type, ({ touches: [a, b] }) => {
+    const now = b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0;
+    if (now && apart) $('canvas').dispatchEvent(new WheelEvent('wheel', { deltaY: -100 * Math.log(now / apart) / Math.log(1.2) }));
+    apart = now;
+  });
 addEventListener('keydown', event => {
   if (event.key != 'Enter' || !(event.ctrlKey || event.metaKey)) return;
   event.stopPropagation();

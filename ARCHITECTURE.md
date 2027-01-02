@@ -217,7 +217,8 @@ while `run` waits for an event. A page can't really wait, so Emscripten's Asynci
 its turn. Therefore the player needs no changes for the web.
 
 The text editor is [CodeMirror](https://codemirror.net/), loaded from a CDN. Without a connection to it, the page uses a
-plain text field. The list of commands is the table in `LANGUAGE.md`.
+plain text field. The list of commands is the table in `LANGUAGE.md`. SDL has no event for two fingers in the browser, so
+the page turns them into the wheel.
 
 ## Where to add something
 
