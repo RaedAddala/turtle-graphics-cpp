@@ -1,4 +1,4 @@
-#include "../src/player/Scene.hpp"
+#include "../src/explorer/Explorer.hpp"
 #include <SDL3/SDL.h>
 #include <csignal>
 #include <cstdio>
@@ -20,7 +20,7 @@ extern "C" void restoreTerminal(void);
 struct Program
 {
 	Turtle turtle, shown;
-	Scene scene = animate(shown, 0);
+	Scene scene = animate(shown, 0), explored{};
 	std::vector<std::string> typed;
 	std::deque<std::pair<Turtle, std::size_t>> earlier; // the turtle before each change, and the input that made it
 	bool undone = false;
@@ -53,6 +53,7 @@ static int save(lua_State* lua)
 {
 	Program& program = programOf(lua);
 	const std::string file = luaL_checkstring(lua, 1);
+	const double seconds = luaL_optnumber(lua, 2, 5);
 	program.typed.back().clear(); // or a saved script would save again
 	if (file.ends_with(".lua"))
 	{
@@ -63,7 +64,8 @@ static int save(lua_State* lua)
 		SDL_Log("%s: %s", file.c_str(), saved ? "saved" : SDL_GetError());
 	}
 	else
-		onFirstThread([&] { file.ends_with(".gif") ? record(program.turtle, file, 5) : save(program.turtle, file); });
+		onFirstThread([&]
+		              { file.ends_with(".gif") ? record(program.turtle, file, seconds) : save(program.turtle, file); });
 	return 0;
 }
 
@@ -72,7 +74,8 @@ static int help(lua_State*)
 	std::puts(R"(forward(100) fd    back(100) bk      left(90) lt       right(90) rt
 setpos(50, -20)    setheading(90)    home()            circle(50)        dot(10)
 penup() pu         pendown() pd      width(3)          color(255, 0, 0)  bgcolor(0, 0, 0)
-hideturtle() ht    showturtle() st   clear()           lsystem{...}      fade{...}
+hideturtle() ht    showturtle() st   clear()           color("red")      fade{...}
+pos()              heading()         lsystem{...}      explore{...}
 undo()             save("tree.png")  save("tree.lua")  dofile("tree.lua")
 
 for i = 1, 4 do forward(100) right(90) end
@@ -88,6 +91,7 @@ static void enter(Program& program, const Script& lua, const std::string& code)
 {
 	program.typed.push_back(code);
 	program.undone = false;
+	program.explored = {};
 	const std::string problem = run(lua, code);
 	if (!problem.empty())
 	{
@@ -102,7 +106,7 @@ static void enter(Program& program, const Script& lua, const std::string& code)
 	for (; lines > 5'000'000; program.earlier.pop_front())
 		lines -= program.earlier.front().first.lines.size();
 
-	onFirstThread([&] { change(program.scene, program.shown, program.turtle); });
+	onFirstThread([&] { change(program.scene, program.shown, program.turtle, program.explored); });
 }
 
 static void complete(ic_completion_env_t* completions, const char* text)
@@ -121,7 +125,8 @@ static void complete(ic_completion_env_t* completions, const char* text)
 
 static void readTerminal(Program& program, const std::string& file)
 {
-	const Script lua = script(program.turtle);
+	const auto explore = [&](const LSystem& system) { program.explored = explorerScene(program.turtle, system); };
+	const Script lua = script(program.turtle, explore);
 	lua_pushglobaltable(lua.get());
 	lua_pushlightuserdata(lua.get(), &program);
 	luaL_setfuncs(lua.get(), commands, 1);

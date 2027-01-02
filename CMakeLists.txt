@@ -57,7 +57,7 @@ target_link_libraries(turtle_lsystem PUBLIC turtle_core)
 
 add_library(turtle_script src/script/Script.cpp)
 add_library(turtle::script ALIAS turtle_script)
-target_link_libraries(turtle_script PUBLIC turtle_core PRIVATE turtle_lsystem turtle_lua)
+target_link_libraries(turtle_script PUBLIC turtle_lsystem PRIVATE turtle_lua)
 
 add_library(turtle_player
     src/player/Painter.cpp src/player/Player.cpp src/player/Save.cpp src/player/Window.cpp src/player/msf_gif.c)
@@ -72,11 +72,12 @@ target_link_libraries(turtle_explorer PUBLIC turtle_lsystem PRIVATE turtle_playe
 
 if(PROJECT_IS_TOP_LEVEL AND EMSCRIPTEN)
     add_executable(web web/Main.cpp)
-    target_link_libraries(web PRIVATE turtle_script turtle_player SDL3::SDL3)
+    target_link_libraries(web PRIVATE turtle_script turtle_explorer turtle_player SDL3::SDL3)
     target_link_options(web PRIVATE
         -sASYNCIFY -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1MB -sEXPORTED_RUNTIME_METHODS=ccall,FS)
     install(TARGETS web DESTINATION .)
     install(FILES ${CMAKE_BINARY_DIR}/web.wasm web/index.html DESTINATION .)
+    install(DIRECTORY docs/ DESTINATION examples FILES_MATCHING PATTERN "*.png")
 elseif(PROJECT_IS_TOP_LEVEL)
     FetchContent_Declare(isocline
         GIT_REPOSITORY https://github.com/daanx/isocline.git
@@ -87,15 +88,12 @@ elseif(PROJECT_IS_TOP_LEVEL)
     add_executable(turtle app/Main.cpp app/isocline.c)
     set_source_files_properties(app/isocline.c PROPERTIES COMPILE_OPTIONS -w)
     target_include_directories(turtle SYSTEM PRIVATE ${isocline_SOURCE_DIR}/include ${isocline_SOURCE_DIR}/src)
-    target_link_libraries(turtle PRIVATE turtle_script turtle_player turtle_lua SDL3::SDL3)
+    target_link_libraries(turtle PRIVATE turtle_script turtle_explorer turtle_player turtle_lua SDL3::SDL3)
     install(TARGETS turtle DESTINATION .)
     install(FILES ${isocline_SOURCE_DIR}/LICENSE DESTINATION . RENAME isocline-LICENSE.txt)
 
-    foreach(example Snowflake Explore Record)
-        string(TOLOWER ${example} program)
-        add_executable(${program} examples/${example}.cpp)
-        target_link_libraries(${program} PRIVATE turtle::explorer turtle::player)
-    endforeach()
+    add_executable(record examples/Record.cpp)
+    target_link_libraries(record PRIVATE turtle::explorer turtle::player)
 endif()
 
 if(PROJECT_IS_TOP_LEVEL)

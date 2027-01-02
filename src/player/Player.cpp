@@ -39,7 +39,7 @@ Scene animate(const Turtle& turtle, double seconds, std::size_t first)
 	return {fit(turtle), 1000, frame};
 }
 
-void change(Scene& scene, Turtle& shown, const Turtle& turtle)
+void change(Scene& scene, Turtle& shown, const Turtle& turtle, const Scene& explored)
 {
 	const auto added = std::ranges::mismatch(shown.lines, turtle.lines, {}, &Line::to, &Line::to).in2;
 	const auto first = std::size_t(added - turtle.lines.begin());
@@ -47,7 +47,7 @@ void change(Scene& scene, Turtle& shown, const Turtle& turtle)
 	for (const Line& line : std::span(added, turtle.lines.end()))
 		length += std::abs(line.to - line.from);
 	shown = turtle;
-	scene = animate(shown, std::clamp(length / 2000, 0.2, 8.0), first);
+	scene = explored.frame ? explored : animate(shown, std::clamp(length / 2000, 0.2, 8.0), first);
 	SDL_Event changed{.type = SDL_EVENT_USER};
 	SDL_PushEvent(&changed);
 }

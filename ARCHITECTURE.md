@@ -17,8 +17,8 @@ src/
   player/            shows the lines in a window, or saves them
   explorer/          finds the lines of an L-system that a view needs
 app/               the turtle program, which reads Lua from the terminal
-web/               the same for the browser, with a text field
-examples/          drawings as Lua scripts, and some as C++ programs
+web/               the same for the browser, with a text editor
+examples/          drawings as Lua scripts, and the C++ program that records the GIFs of the README
 docs/              the pictures of the README
 ```
 
@@ -27,13 +27,13 @@ docs/              the pictures of the README
 ```mermaid
 flowchart TD
     app[the turtle program] --> script[turtle::script]
-    app --> player
+    app --> explorer
     app -.-> isocline
     web[the web page] --> script
-    web --> player
+    web --> explorer
     script --> lsystem
     script -.->|private| Lua
-    examples[C++ examples, your program] --> lsystem[turtle::lsystem]
+    examples[your C++ program] --> lsystem[turtle::lsystem]
     examples --> player[turtle::player]
     examples --> explorer[turtle::explorer]
     explorer --> lsystem
@@ -93,6 +93,9 @@ symbol, here and in `turtle::explorer`.
 Each command is a small C++ function in the table `commands`, which calls the `Turtle`. Code can't hang or fill the
 memory with lines: it stops after 100 million steps of Lua, or a million lines. Lua is compiled as C++, so that an error
 in a script is an exception and cleans up like one.
+
+`explore{...}` needs the player, which this library doesn't know. So it only reads the L-system, and calls a function that
+the program gives to `script`.
 
 ## `turtle::player`
 
@@ -202,6 +205,9 @@ sequenceDiagram
 The threads share no turtle: the window only ever shows its copy, and the terminal waits while it is made. `undo` takes
 the turtle from a list of copies, one from before each change, up to 5 million lines in total.
 
+`explore{...}` gives the whole fractal to the turtle, so that `undo` and `save` need to know nothing about it. Its `Scene`
+then takes the place of the animation in `change`.
+
 `app/isocline.c` includes the code of isocline, with a few changes for pasted text and very narrow terminals.
 
 ## The web page
@@ -210,12 +216,15 @@ the turtle from a list of copies, one from before each change, up to 5 million l
 while `run` waits for an event. A page can't really wait, so Emscripten's Asyncify pauses `run` and gives the browser
 its turn. Therefore the player needs no changes for the web.
 
+The text editor is [CodeMirror](https://codemirror.net/), loaded from a CDN. Without a connection to it, the page uses a
+plain text field. The list of commands is the table in `LANGUAGE.md`.
+
 ## Where to add something
 
 | To add | Change |
 | --- | --- |
-| A drawing | A `.lua` file in `examples/`, and its name in `web/index.html`; a C++ program needs its name in `CMakeLists.txt` |
-| A command for the turtle | `Turtle`, built on `goTo`, and the table in `Script.cpp` |
+| A drawing | A `.lua` file in `examples/`, a picture with the same name in `docs/`, and the name in `web/index.html` |
+| A command for the turtle | `Turtle`, built on `goTo`, the table in `Script.cpp` and the one in `LANGUAGE.md` |
 | A command for the program | The table in `app/Main.cpp` |
 | A symbol | `Pen::apply` in `LSystem.cpp`, and the list in `LSystem.hpp` |
 | A key or a mouse action | The event loop in `run`, or `look` |
@@ -224,7 +233,7 @@ its turn. Therefore the player needs no changes for the web.
 ## Build and checks
 
 - `CMakeLists.txt` downloads SDL3, Lua and msf_gif and builds the five libraries. Only if this is the main project, it
-  adds the program, with isocline, and the examples, or the web page if Emscripten builds it. It turns off the parts of
+  adds the program, with isocline, and `record`, or the web page if Emscripten builds it. It turns off the parts of
   SDL that nothing here uses, such as `SDL_AUDIO`; to use one, take it off that list.
 - `CMakePresets.json` has two presets: `default`, and `sanitize`, which stops on memory errors and undefined behaviour.
 - `.github/workflows/ci.yml` first checks the layout, runs clang-tidy, the sanitizers and Valgrind, and uses the library

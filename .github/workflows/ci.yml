@@ -48,27 +48,19 @@ jobs:
 
       - name: Run with sanitizers
         run: |
-          timeout --preserve-status 10 build-sanitize/snowflake
-          echo 'save("plant.png") undo()' | timeout 20 build-sanitize/turtle examples/plant.lua
-          test -s plant.png
+          for script in examples/*.lua; do
+            echo 'save("picture.png") undo()' | timeout 20 build-sanitize/turtle $script
+            test -s picture.png && rm picture.png
+          done
 
       - name: Run with at most 2 seconds of processor time
         run: |
           ulimit -t 2
-          timeout --preserve-status 10 build/snowflake
+          sleep 10 | build/turtle examples/snowflake.lua
 
       - name: Use from a project with its own SDL3 and player
         run: |
           mkdir build/other && cd build/other
-          cat > main.cpp <<'EOF'
-          #include <turtle/Player.hpp>
-          int main()
-          {
-              turtle::Turtle turtle;
-              turtle.circle(100);
-              return turtle::save(turtle, "circle.png");
-          }
-          EOF
           cat > CMakeLists.txt <<'EOF'
           cmake_minimum_required(VERSION 3.28)
           project(Other LANGUAGES C CXX)
@@ -77,8 +69,8 @@ jobs:
           FetchContent_Declare(SDL3 SOURCE_DIR ${CMAKE_SOURCE_DIR}/../_deps/sdl3-src)
           FetchContent_MakeAvailable(SDL3)
           add_subdirectory(../.. turtle-graphics)
-          add_executable(player main.cpp)
-          target_link_libraries(player PRIVATE turtle::player)
+          add_executable(player ../../examples/Record.cpp)
+          target_link_libraries(player PRIVATE turtle::explorer turtle::player)
           EOF
           cmake -G Ninja -B build -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_X11_XTEST=OFF -DSDL_TEST_LIBRARY=OFF
           cmake --build build
@@ -88,12 +80,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y valgrind
-          timeout --preserve-status 20 valgrind --error-exitcode=1 --leak-check=full \
-            --errors-for-leak-kinds=definite build/snowflake
+          sleep 20 | valgrind --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite \
+            build/turtle examples/snowflake.lua
 
   build:
     name: ${{ matrix.name }}
-    needs: check
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.debian && 'debian:12' || '' }}
     timeout-minutes: 20
@@ -193,7 +184,7 @@ jobs:
   release:
     name: Release
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [check, build]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

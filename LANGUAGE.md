@@ -22,6 +22,8 @@ drawing gets larger.
 | `right(90)` | `rt` | Turns right, in degrees |
 | `setpos(50, -20)` | | Moves to a point without turning; x grows to the right and y upwards |
 | `setheading(90)` | `seth` | Faces a direction: 0 is right, 90 is up |
+| `pos()` | | Gives the position, as in `local x, y = pos()` |
+| `heading()` | | Gives the direction it faces, in degrees |
 | `home()` | | Moves to (0, 0) and faces right |
 | `circle(50)` | | Draws a circle with this radius to the left of the turtle, or to the right if it is negative |
 | `circle(50, 180)` | | Draws only part of the circle, in degrees |
@@ -29,17 +31,24 @@ drawing gets larger.
 | `penup()` | `pu` | Moves without drawing from now on |
 | `pendown()` | `pd` | Draws again |
 | `width(3)` | | Sets the width of the next lines |
-| `color(255, 120, 0)` | | Sets the color of the next lines: red, green and blue, from 0 to 255 |
+| `color("red")` | | Sets the color of the next lines. The [names](#colors) are those of common colors |
+| `color(255, 120, 0)` | | The same with red, green and blue, from 0 to 255 |
 | `bgcolor(12, 18, 38)` | | Sets the color behind the drawing |
 | `hideturtle()` | `ht` | Hides the turtle |
 | `showturtle()` | `st` | Shows it again |
 | `clear()` | | Erases the lines; the turtle stays where it is |
-| `fade{{255, 0, 0}, {0, 0, 255}}` | | Colors all lines so far, from the first color at the start to the last at the end |
+| `fade{"red", "blue"}` | | Colors all lines so far, from the first color at the start to the last at the end |
 | `lsystem{...}` | | Draws an [L-system](#l-systems) |
+| `explore{...}` | | Replaces the drawing by a whole L-system, with new details while you zoom in |
 
 You can write several commands on one line. Capital letters matter, and everything after `--` is a comment.
 `print` and the functions in `math`, such as `math.sin`, are there too. `math.random` gives the same numbers in every
 drawing, unless you call `math.randomseed` with another number than 1.
+
+### Colors
+
+`black`, `white`, `gray`, `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `brown`. Every other color
+needs three numbers. In a list, they have their own brackets: `fade{"red", {0, 0, 255}}`.
 
 ## Examples
 
@@ -104,7 +113,10 @@ lsystem{axiom = "FX", rules = {X = "X+YF+", Y = "-FX-Y"}, angle = 90, length = 7
 | `length` | 10 | The length of a line |
 | `level` | 5 | How often the rules are used; every level multiplies the lines |
 | `shorter`, `thinner` | 0.7 | What `@` does to the length, and `!` to the width |
-| `colors` | none | The colors that `'` goes through, such as `{{120, 110, 55}, {150, 235, 110}}` |
+| `colors` | none | The colors that `'` goes through, such as `{"brown", {150, 235, 110}}` |
+
+`explore` takes the same settings, except for `length` and `level`. It always fits the window and adds details while you
+zoom in, up to a billion times. Put it at the end of a script, because it takes over the window until the next input.
 
 The [README](https://github.com/RaedAddala/turtle-graphics-cpp/blob/master/README.md#l-systems) explains the symbols,
 and the scripts in [examples](examples) show more of them.
@@ -116,7 +128,8 @@ These commands and keys are only in the program. The web page has buttons instea
 | Command | |
 | --- | --- |
 | `undo()` | Takes back the last input that changed the drawing. Your functions stay |
-| `save("tree.png")` | Saves the drawing: `.png` and `.svg` are pictures, and `.gif` is an animation |
+| `save("tree.png")` | Saves the drawing: `.png` and `.svg` are pictures |
+| `save("tree.gif", 5)` | Saves an animation that takes this many seconds |
 | `save("tree.lua")` | Saves what you typed, except for inputs with `save`, with errors or taken back |
 | `dofile("tree.lua")` | Runs a file; `turtle tree.lua` does the same when you start the program |
 | `help()` | Lists the commands |

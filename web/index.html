@@ -3,73 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
+<meta name="description" content="Draw fractals and turtle graphics in the browser with a few lines of Lua">
 <title>Turtle</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 26 26'><path d='M24 11 3 2l5 9-5 9z' fill='%230b6e4f'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-  body { margin: 0; height: 100vh; display: flex; flex-wrap: wrap; background: #0c1226; color: #dde3f5; font: 16px system-ui }
-  #text { flex: 1 1 360px; display: flex; flex-direction: column; gap: 10px; padding: 16px; box-sizing: border-box }
-  #view { flex: 3 1 480px; min-height: 50vh; position: relative }
+  :root {
+    color-scheme: light dark;
+    --ground: light-dark(#eef1ee, #111815); --panel: light-dark(#fff, #19221e); --ink: light-dark(#15211b, #e3ebe6);
+    --quiet: light-dark(#4c5a52, #a3b2aa); --edge: light-dark(#aab7af, #435249); --green: light-dark(#0b6e4f, #58c79d);
+    --on-green: light-dark(#fff, #0b1a14); --wrong: light-dark(#8c2a10, #ffb59e); --wrong-ground: light-dark(#fcebe5, #3a1d14);
+    --word: light-dark(#7a2e8e, #d9a2ea); --command: light-dark(#1c4fa1, #93bbff); --number: light-dark(#9a4600, #f0ae73);
+    --mono: 'IBM Plex Mono', monospace;
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100vh; padding: 0 20px 20px; display: grid; gap: 0 16px; background: var(--ground); color: var(--ink);
+    font: 15px/1.5 'IBM Plex Sans', system-ui, sans-serif; grid: auto minmax(0, 1fr) / minmax(340px, 440px) minmax(0, 1fr) }
+  header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 10px 0 }
+  h1 { margin: 0; display: flex; align-items: center; gap: 10px; font: 600 20px var(--mono) }
+  p { margin: 0; color: var(--quiet) }
+  nav { margin-left: auto; display: flex; align-items: center }
+  a { padding: 10px 12px; color: inherit }
+  button { min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); color: inherit; font: inherit; font-weight: 500; cursor: pointer }
+  button:hover { border-color: var(--green) }
+  :focus-visible { outline: 3px solid var(--green); outline-offset: 1px }
+  #program { display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel); overflow: hidden; height: calc(100vh - 84px) }
+  #tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0 }
+  #tabs [aria-pressed=true] { border-color: var(--green) }
+  #code, #commands { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--edge) }
+  textarea { display: block; width: 100%; height: 100%; padding: 12px; border: 0; resize: none; background: none; color: inherit }
+  textarea, .cm-editor { font: 14px/24px var(--mono) }
+  .cm-editor { height: 100% }
+  .cm-editor .cm-scroller { font: inherit }
+  .cm-editor .cm-gutters { background: none; border: 0; color: var(--quiet) }
+  #commands button { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding: 6px 18px; border-width: 0 0 1px; border-radius: 0; font-weight: 400; text-align: left }
+  #commands code { flex: 0 0 170px; font: 14px var(--mono); color: var(--command) }
+  #commands span { flex: 1 1 170px; font-size: 14px; color: var(--quiet) }
+  #output { max-height: 30%; margin: 0; padding: 12px 18px; overflow: auto; border-top: 1px solid var(--edge); font: 14px/1.5 var(--mono); white-space: pre-wrap }
+  #output:empty, [hidden] { display: none !important }
+  #output.wrong { background: var(--wrong-ground); color: var(--wrong) }
+  #run { display: flex; align-items: center; gap: 14px; padding: 12px; border-top: 1px solid var(--edge) }
+  #draw { flex: 1; min-height: 48px; border: 0; background: var(--green); color: var(--on-green); font-size: 16px; font-weight: 600 }
+  #drawing { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+  #view { flex: 1; min-height: 220px; position: relative; border-radius: 6px; overflow: hidden; background: #0c1226 }
   canvas { position: absolute; width: 100% !important; height: 100% !important } /* SDL sets its own on sharp screens */
-  textarea { flex: 1; min-height: 200px; padding: 10px; resize: none; font: 14px/1.5 monospace; tab-size: 2 }
-  textarea, button, select { background: #18213d; color: inherit; border: 1px solid #3a4670; border-radius: 6px }
-  button, select { padding: 8px 12px; font: inherit }
-  pre { margin: 0; height: 72px; overflow: auto; white-space: pre-wrap; color: #ffb38a }
-  a { color: #8ab4ff }
+  #save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+  #save p { margin-right: auto }
+  #examples { display: flex; gap: 8px; overflow-x: auto; padding: 4px }
+  #examples button { flex: 1 0 66px; padding: 0 0 4px; border: 0; background: none; font-size: 13px; font-weight: 400 }
+  #examples img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 4px; background: #0c1226 }
+  #examples [aria-pressed=true] { font-weight: 600 }
+  #examples [aria-pressed=true] img { box-shadow: 0 0 0 3px var(--green) }
+  @media (max-width: 820px) {
+    body { display: flex; flex-direction: column; gap: 16px }
+    #program { order: 1; height: 440px }
+    #view { flex: none; aspect-ratio: 16 / 9 }
+    header { padding-bottom: 0 }
+    #save { order: 1 }
+    #save p, #run p { display: none }
+    #save button { flex: 1 }
+  }
 </style>
 </head>
 <body>
-<div id="text">
-  <div>
-    <button id="draw" title="Ctrl+Enter">Draw</button>
-    <select id="examples"><option>Examples</option></select>
-    <button id="png">PNG</button>
-    <button id="svg">SVG</button>
-  </div>
-  <textarea id="code" spellcheck="false" autofocus>
--- a star
-width(3)
-for i = 1, 5 do
-  fd(300) rt(144)
-end</textarea>
-  <pre id="output"></pre>
-  <div>
-    <a href="https://github.com/RaedAddala/turtle-graphics-cpp/blob/master/LANGUAGE.md">The language</a> ·
+<header>
+  <h1><svg width="26" height="22" aria-hidden="true"><path d="M24 11 3 2l5 9-5 9z" fill="var(--green)" stroke="var(--green)" stroke-width="3" stroke-linejoin="round"/></svg>turtle</h1>
+  <p>Draw with a few lines of Lua</p>
+  <nav>
+    <a href="https://github.com/RaedAddala/turtle-graphics-cpp/blob/master/LANGUAGE.md">Language</a>
     <a href="https://github.com/RaedAddala/turtle-graphics-cpp">Source</a>
-  </div>
-</div>
-<div id="view"><canvas id="canvas"></canvas></div>
-<script>
+    <button id="link">Copy link</button>
+  </nav>
+</header>
+<section id="program" aria-label="Program">
+  <div id="tabs"><button aria-pressed="true">Code</button><button aria-pressed="false">Commands</button></div>
+  <div id="code"><textarea aria-label="Code" spellcheck="false"></textarea></div>
+  <div id="commands" hidden></div>
+  <pre id="output" role="status"></pre>
+  <div id="run"><button id="draw">Draw</button><p>or Ctrl + Enter</p></div>
+</section>
+<section id="drawing" aria-label="Drawing">
+  <div id="view"><canvas id="canvas"></canvas></div>
+  <div id="save"><p>Scroll to zoom, drag to move</p>Save <button>PNG</button><button>SVG</button><button>GIF</button></div>
+  <div id="examples"></div>
+</section>
+<script type="module">
 const $ = id => document.getElementById(id);
-const print = text => $('output').textContent += text + '\n';
+const create = (tag, settings, ...children) => { const made = Object.assign(document.createElement(tag), settings); made.append(...children); return made; };
+const press = (buttons, chosen) => { for (const button of buttons) button.ariaPressed = button == chosen; };
+const load = async file => (await fetch(file)).text();
+
+const area = document.querySelector('textarea');
+let editor = {
+  get: () => area.value,
+  set: text => area.value = text,
+  add: text => area.value += '\n' + text,
+  show: () => {},
+};
 
 function draw() {
-  $('output').textContent = '';
-  history.replaceState(null, '', '#' + encodeURIComponent($('code').value)); // a link to this drawing
-  print(Module.ccall('drawCode', 'string', ['string'], [$('code').value]));
+  $('output').className = $('output').textContent = '';
+  history.replaceState(null, '', '#' + encodeURIComponent(editor.get())); // a link to this drawing
+  const problem = Module.ccall('drawCode', 'string', ['string'], [editor.get()]);
+  if (!problem) return;
+  const [, line, text] = problem.match(/^input:(\d+): (.*)/s) ?? [, 0, problem];
+  $('output').className = 'wrong';
+  $('output').append(line ? `Line ${line}: ${text}` : text);
+  if (line) editor.show(+line);
 }
 
-function save(name) {
-  if (Module.ccall('saveFile', 'number', ['string'], [name])) return;
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([Module.FS.readFile(name)]));
-  link.download = name;
-  link.click();
+function save(button) {
+  const name = 'turtle.' + button.textContent.toLowerCase();
+  button.disabled = true;
+  setTimeout(() => { // so that the button changes before the page waits
+    if (!Module.ccall('saveFile', 'number', ['string'], [name]))
+      create('a', { href: URL.createObjectURL(new Blob([Module.FS.readFile(name)])), download: name }).click();
+    button.disabled = false;
+  }, 50);
 }
 
-for (const name of ['cantor', 'dragon', 'gosper', 'hilbert', 'koch', 'lakes', 'levy', 'plant', 'sierpinski', 'tree'])
-  $('examples').add(new Option(name));
-$('examples').onchange = async event => {
-  $('code').value = await (await fetch(`examples/${event.target.value}.lua`)).text();
-  event.target.selectedIndex = 0;
+async function pick(name) {
+  press($('examples').children, $(name));
+  editor.set((await load(`examples/${name}.lua`)).trimEnd());
+  tab(0);
   draw();
-};
-$('draw').onclick = draw;
-$('png').onclick = () => save('turtle.png');
-$('svg').onclick = () => save('turtle.svg');
-$('code').onkeydown = event => { if (event.key == 'Enter' && event.ctrlKey) draw(); };
-if (location.hash) $('code').value = decodeURIComponent(location.hash.slice(1));
+}
 
-var Module = { canvas: $('canvas'), print, onRuntimeInitialized: () => setTimeout(draw) };
+function tab(index) {
+  press($('tabs').children, $('tabs').children[index]);
+  $('code').hidden = index == 1;
+  $('commands').hidden = index == 0;
+}
+
+for (const name of ['explore', 'dragon', 'tree', 'plant', 'koch', 'snowflake', 'sierpinski', 'hilbert', 'gosper', 'levy', 'lakes', 'cantor'])
+  $('examples').append(create('button', { id: name, onclick: () => pick(name) }, create('img', { src: `examples/${name}.png`, alt: '', loading: 'lazy' }), name));
+[...$('tabs').children].forEach((button, index) => button.onclick = () => tab(index));
+for (const button of $('save').querySelectorAll('button')) button.onclick = () => save(button);
+$('draw').onclick = draw;
+$('link').onclick = async () => {
+  await navigator.clipboard.writeText(location.href);
+  $('link').textContent = 'Copied';
+  setTimeout(() => $('link').textContent = 'Copy link', 2000);
+};
+addEventListener('keydown', event => {
+  if (event.key != 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+  event.stopPropagation();
+  draw();
+}, true);
+
+const words = [];
+for (const [, code, short, what] of (await load('LANGUAGE.md')).split('\n## ')[1].matchAll(/^\| `(.+?)` \| (?:`(.+?)`)? ?\| (.+) \|$/gm)) {
+  words.push(...[code.match(/^\w+/)[0], short].filter(Boolean));
+  $('commands').append(create('button', { onclick: () => { tab(0); editor.add(code); } }, create('code', {}, code), create('span', {}, what.replace(/\[(.+?)\]\(.+?\)|`/g, '$1'))));
+}
+
+try {
+  const from = name => import('https://esm.sh/' + name);
+  const [{ basicSetup, EditorView }, { StreamLanguage, HighlightStyle, syntaxHighlighting }, { lua }, { completeFromList }, { tags }] = await Promise.all(
+    ['codemirror@6.0.2', '@codemirror/language@^6.0.0', '@codemirror/legacy-modes@^6.0.0/mode/lua', '@codemirror/autocomplete@^6.0.0', '@lezer/highlight@^1.0.0'].map(from));
+  const language = StreamLanguage.define({
+    ...lua,
+    token: (stream, state) => {
+      const style = lua.token(stream, state);
+      return words.includes(stream.current()) ? 'variableName.function' : style;
+    },
+    languageData: { ...lua.languageData, autocomplete: completeFromList(words) },
+  });
+  const colors = HighlightStyle.define([
+    { tag: tags.keyword, color: 'var(--word)' }, { tag: [tags.number, tags.atom], color: 'var(--number)' },
+    { tag: tags.string, color: 'var(--green)' }, { tag: tags.comment, color: 'var(--quiet)' },
+    { tag: tags.function(tags.variableName), color: 'var(--command)' }]);
+  const dark = EditorView.darkTheme.of(matchMedia('(prefers-color-scheme: dark)').matches);
+  const view = new EditorView({ parent: $('code'), doc: area.value, extensions: [basicSetup, language, syntaxHighlighting(colors), dark, EditorView.lineWrapping, EditorView.contentAttributes.of({ 'aria-label': 'Code' })] });
+  const replace = (from, to, insert) => view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length } });
+  area.remove();
+  editor = {
+    get: () => view.state.doc.toString(),
+    set: text => replace(0, view.state.doc.length, text),
+    add: text => { replace(view.state.doc.length, view.state.doc.length, '\n' + text); view.focus(); },
+    show: line => view.dispatch({ selection: { anchor: view.state.doc.line(Math.min(line, view.state.doc.lines)).from }, scrollIntoView: true }),
+  };
+} catch { } // without a connection to the library, the plain text field stays
+
+await new Promise(ready => {
+  window.Module = { canvas: $('canvas'), print: text => $('output').append(text + '\n'), onRuntimeInitialized: ready };
+  document.body.append(create('script', { src: 'web.js' }));
+});
+if (location.hash) {
+  editor.set(decodeURIComponent(location.hash.slice(1)));
+  draw();
+} else
+  pick('dragon');
 </script>
-<script src="web.js"></script>
 </body>
 </html>

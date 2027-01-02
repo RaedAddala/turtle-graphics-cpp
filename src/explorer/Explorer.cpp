@@ -1,5 +1,5 @@
+#include "Explorer.hpp"
 #include "../lsystem/Pen.hpp"
-#include "../player/Scene.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -17,8 +17,8 @@ struct Part
 
 struct Explorer
 {
-	const Turtle& turtle;
-	const LSystem& system;
+	Turtle turtle;
+	LSystem system;
 	std::vector<std::map<char, Part>> levels{{{'F', {{1}, 0.5, 0.5}}}};
 
 	Pen walk(const std::string& text, std::size_t level, Pen pen, const auto& visit) const
@@ -97,8 +97,9 @@ struct Explorer
 	}
 };
 
-static Scene explorerScene(const Turtle& turtle, const LSystem& system)
+Scene explorerScene(Turtle& turtle, const LSystem& system)
 {
+	turtle.lines.clear();
 	Explorer explorer{turtle, system};
 	explorer.grow();
 	Pen start{.heading = turtle.heading};
@@ -113,32 +114,41 @@ static Scene explorerScene(const Turtle& turtle, const LSystem& system)
 	const double thinnest = mostZoom < 1e9 ? 1 : turtle.width;
 	start.width = turtle.width * home.size.real() / viewWidth;
 
-	const auto frame = [=, &turtle, &system](Painter& painter, const View& view, double, bool)
+	const auto detailed = [=](const View& view, Point size, double pixel)
 	{
-		Turtle drawing;
-		if (painter.prepare(view, turtle.background))
-		{
-			const double pixel = 1 / painter.scale;
-			drawing.lines =
-				explorer.visible(start, {view.center, pixel * Point(painter.width, painter.height)}, 6 * pixel);
-			for (Line& line : drawing.lines)
-				line.width = std::max(line.width, thinnest * view.size.real() / viewWidth);
-			if (std::ranges::none_of(system.rules,
-			                         [](const auto& rule) { return std::ranges::count(rule.second, '\''); }))
-				fade(drawing, system.colors);
-		}
-		painter.add(drawing.lines);
+		Turtle drawing{.lines = explorer.visible(start, {view.center, size}, 6 * pixel)};
+		for (Line& line : drawing.lines)
+			line.width = std::max(line.width, thinnest * view.size.real() / viewWidth);
+		const auto colored = [](const auto& rule) { return rule.second.find('\'') != std::string::npos; };
+		if (std::ranges::none_of(explorer.system.rules, colored)) fade(drawing, explorer.system.colors);
+		return drawing.lines;
+	};
+	const auto frame = [detailed, background = turtle.background](Painter& painter, const View& view, double, bool)
+	{
+		const bool empty = painter.prepare(view, background);
+		const double pixel = 1 / painter.scale;
+		const Point size = pixel * Point(painter.width, painter.height);
+		painter.add(empty ? detailed(view, size, pixel) : std::vector<Line>{});
 		return false;
 	};
+
+	const double zoom = std::max(home.size.real() / viewWidth, home.size.imag() / viewHeight);
+	turtle.lines = detailed(home, zoom * Point(viewWidth, viewHeight), zoom);
+	for (Line& line : turtle.lines)
+	{
+		line.from = (line.from - home.center) / zoom;
+		line.to = (line.to - home.center) / zoom;
+		line.width /= zoom;
+	}
 	return {home, mostZoom, frame};
 }
 
-int explore(const Turtle& turtle, const LSystem& system, const std::string& title)
+int explore(Turtle turtle, const LSystem& system, const std::string& title)
 {
 	return run(title, explorerScene(turtle, system));
 }
 
-int fly(const Turtle& turtle, const LSystem& system, const std::string& file, double seconds, double zoom, int width)
+int fly(Turtle turtle, const LSystem& system, const std::string& file, double seconds, double zoom, int width)
 {
 	const Scene scene = explorerScene(turtle, system);
 	return saveGif(scene, file, seconds, std::max(1.0, std::min(zoom, scene.mostZoom)), width);

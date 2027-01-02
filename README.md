@@ -50,8 +50,7 @@ int main()
 }
 ```
 
-This program draws the dragon curve [below](#l-systems). [examples/Snowflake.cpp](examples/Snowflake.cpp) draws the
-snowflake with turtle commands alone.
+This program draws the dragon curve [below](#l-systems). As a script, it has [six lines](examples/dragon.lua).
 
 ## Build
 
@@ -135,8 +134,9 @@ Any other letter does nothing by itself; it only helps to build the rules. `draw
 `colors` belong to the system, like its angle; [the tree](examples/tree.lua) uses all three.
 
 `explore(turtle, system, title)`, from `turtle/Explorer.hpp`, needs no length or level: it shows the whole fractal and
-adds detail while you zoom in, up to a billion times. [This example](examples/Explore.cpp) explores the Lévy curve.
-Lines that never get finer, like the trunk of the tree, end the zoom earlier.
+adds detail while you zoom in, up to a billion times. In a script, this is
+`explore{...}`, and [this one](examples/explore.lua) explores the Lévy curve, also in the browser. Lines that never get
+finer, like the trunk of the tree, end the zoom earlier.
 
 ### Animations
 
@@ -164,6 +164,7 @@ two above.
   <a href="examples/gosper.lua"><img src="docs/gosper.png" width="32%" alt="The Gosper curve"></a>
   <a href="examples/levy.lua"><img src="docs/levy.png" width="32%" alt="The Lévy curve"></a>
   <a href="examples/lakes.lua"><img src="docs/lakes.png" width="32%" alt="Square islands and lakes of several sizes"></a>
+  <a href="examples/snowflake.lua"><img src="docs/snowflake.png" width="18%" alt="A snowflake, drawn without an L-system"></a>
 </p>
 
 Each picture links to its script. To learn more, watch
@@ -179,7 +180,7 @@ its `CMakeLists.txt`:
 include(FetchContent)
 FetchContent_Declare(turtle-graphics
     GIT_REPOSITORY https://github.com/RaedAddala/turtle-graphics-cpp.git
-    GIT_TAG v2.4
+    GIT_TAG v2.5
     GIT_SHALLOW ON
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(turtle-graphics)

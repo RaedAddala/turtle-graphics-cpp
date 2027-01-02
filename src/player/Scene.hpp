@@ -22,7 +22,8 @@ struct Scene
 Scene animate(const Turtle& turtle, double seconds, std::size_t first = 0);
 
 /// Shows another drawing in the open window, and draws its new lines at 2000 steps per second, for 8 seconds at most.
-void change(Scene& scene, Turtle& shown, const Turtle& turtle);
+/// The scene of an explored L-system takes the place of that animation.
+void change(Scene& scene, Turtle& shown, const Turtle& turtle, const Scene& explored);
 
 int run(const std::string& title, const Scene& scene);
 
